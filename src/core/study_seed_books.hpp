@@ -1,7 +1,14 @@
 #pragma once
 
+#include "ds_seed_ch7_ch10.hpp"
+#include "ds_seed_ch11_ch13.hpp"
 #include "study_manager.hpp"
+#include "study_seed_408_cn.hpp"
+#include "study_seed_408_co.hpp"
+#include "study_seed_408_os.hpp"
 
+#include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -24,12 +31,95 @@ inline void seed_all(std::vector<StudyBook>& books,
         true
     });
 
-    chapters.push_back({"ch_408_1", "book_408_ds", 1, "第 1 章｜线性表与单链表", 1, 48});
-    chapters.push_back({"ch_408_2", "book_408_ds", 2, "第 2 章｜栈、队列与数组", 49, 96});
-    chapters.push_back({"ch_408_3", "book_408_ds", 3, "第 3 章｜树与二叉树", 97, 168});
-    chapters.push_back({"ch_408_4", "book_408_ds", 4, "第 4 章｜图论基础与最短路径", 169, 232});
-    chapters.push_back({"ch_408_5", "book_408_ds", 5, "第 5 章｜查找与散列表", 233, 286});
-    chapters.push_back({"ch_408_6", "book_408_ds", 6, "第 6 章｜内部排序与堆", 287, 340});
+    chapters.push_back({
+        "ch_408_1", "book_408_ds", 1, "第 1 章｜线性表与单链表", 1, 48,
+        R"MD(## 核心对比：顺序表 vs 链表
+
+| 操作 | 顺序表（数组） | 单链表 | 静态链表 |
+| --- | --- | --- | --- |
+| 按位随机存取 | **O(1)** | O(n) | O(n) |
+| 表头插入/删除 | O(n) | **O(1)** | O(1) |
+| 存储密度 | 高（100%） | 较低（含指针域） | 较低 |
+| 扩容成本 | 需重新分配搬移 | 动态申请结点 | 容量固定 |
+
+## 408 高频代码题型
+- **三指针原地逆置**（`pre / cur / nxt`）：务必先保存 `nxt = cur->next` 再修改 `cur->next = pre`。
+- **快慢指针**：找中点、判环与入口、**倒数第 k 个结点**（`fast` 先走 k 步再同步移动）。
+- **摩尔投票法**：时间 `O(n)`、空间 `O(1)` 寻找出现次数 `> n/2` 的主元素（须二趟验证候选者真实频次）。)MD"
+    });
+    chapters.push_back({
+        "ch_408_2", "book_408_ds", 2, "第 2 章｜栈、队列与数组", 49, 96,
+        R"MD(## 1. 栈与队列核心性质
+- **合法出栈序列数（卡特兰数）**：$n$ 个元素依次进栈，合法出栈序列种数为 $C_n = \frac{1}{n+1}\binom{2n}{n}$。
+- **循环队列（容量 $M$，牺牲 1 单元区分空满）**：
+  - 队空：`front == rear`；队满：`(rear + 1) % M == front`。
+  - 元素个数：`(rear - front + M) % M`。
+- **栈的经典应用**：括号匹配（扫描完须检查栈空）、中缀转后缀与后缀表达式求值（**先弹出右操作数 `b`，再弹出左操作数 `a`**）。
+
+## 2. 特殊矩阵压缩存储
+- **对称矩阵**（$n \times n$ 下三角按行存储）：一维数组大小 $n(n+1)/2$；注意审题下标从 `0` 还是 `1` 开始！
+- **三对角矩阵**：总元素 $3n - 2$，压缩偏移公式按前 `i-1` 行各 3 个再减首行少 1 推导。)MD"
+    });
+    chapters.push_back({
+        "ch_408_3", "book_408_ds", 3, "第 3 章｜树与二叉树", 97, 168,
+        R"MD(## 1. 二叉树高频性质
+- 任意二叉树：$n_0 = n_2 + 1$（叶子数 = 度为 2 的结点数 + 1）。
+- 完全二叉树（编号 `1..n`）：结点 `i` 的双亲为 `⌊i/2⌋`，左孩子 `2i`，右孩子 `2i+1`；最后一个非叶结点为 **`⌊n/2⌋`**。
+- **唯一确定二叉树**：必须包含**中序遍历**（`先序+中序`、`后序+中序` 或 `层序+中序`）；**先序 + 后序不能唯一确定**。
+
+## 2. 线索二叉树、并查集与哈夫曼树
+- **线索二叉树**：含 $n$ 个结点共有 $n + 1$ 个空链域，恰好用于存放前驱/后继线索。
+- **哈夫曼树（最优二叉树）**：只含度为 0 和 2 的结点，共 $2n - 1$ 个结点；**WPL = 所有非叶结点的权值之和**（可用小根堆每次合并最小两个权值求解）。
+- **树/森林 ↔ 二叉树**：左孩子右兄弟表示法；森林先序 = 二叉树先序，森林后序 = 二叉树**中序**。)MD"
+    });
+    chapters.push_back({
+        "ch_408_4", "book_408_ds", 4, "第 4 章｜图论基础与最短路径", 169, 232,
+        R"MD(## 1. 存储结构与遍历
+- **邻接矩阵**：空间 $O(V^2)$，适合稠密图；无向图矩阵对称。
+- **邻接表**：空间 $O(V + E)$，适合稀疏图；有向图出度易求、入度需遍历全表或建逆邻接表。
+- **BFS** 可求**无权图**单源最短路；**DFS** 适合拓扑排序、判环与连通性。
+
+## 2. 最短路、MST 与 DAG 核心对比
+
+| 算法 | 用途 | 时间复杂度 | 核心约束 |
+| --- | --- | --- | --- |
+| Prim | 最小生成树 MST | $O(V^2)$（稠密优） | 连通无向网 |
+| Kruskal | 最小生成树 MST | $O(E \log E)$（稀疏优） | 并查集判环 |
+| Dijkstra | 单源最短路 | $O((V+E)\log V)$ | **不允许负权边** |
+| Floyd | 全源最短路 | $O(V^3)$ | 可含负权、不可含负权环 |
+
+- **拓扑排序唯一性**：每一步 Kahn 算法队列中入度为 0 的顶点**始终恰好只有 1 个**（不能仅靠首尾唯一判定）。
+- **关键路径（AOE 网）**：最短完成工期 = 源点到汇点的**最长路径长度**；关键活动满足 $e(k) == l(k)$，且缩短关键活动未必一定缩短总工期（存在多条关键路径时）。)MD"
+    });
+    chapters.push_back({
+        "ch_408_5", "book_408_ds", 5, "第 5 章｜查找与散列表", 233, 286,
+        R"MD(## 1. 折半查找与平衡树
+- **折半查找**：判定树是一棵平衡二叉排序树，查找长度 $\le \lfloor \log_2 n \rfloor + 1$；注意求首个/最后目标位置的闭区间或左闭右开边界统一。
+- **AVL 树**：任意结点平衡因子 `|BF| ≤ 1`；插入失衡有 **LL / RR / LR / RL** 四种旋转。高度为 $h$ 的最少结点数递推：$N(h) = N(h-1) + N(h-2) + 1$（$N(1)=1, N(2)=2$）。
+- **B 树 vs B+ 树**：B+ 树**非叶结点仅存索引键**（扇出更高、树更矮）、所有叶结点按序链成链表（范围查询极快）。
+
+## 2. 散列表与 ASL 计算
+- **装填因子** $\alpha = \text{元素数} / \text{表长}$，$\alpha$ 越大冲突越频繁。
+- **冲突处理**：开放定址法（线性探测易产生**聚集/堆积**现象、二次探测、双散列）vs 拉链法（平均查找长度更优、删除简单）。
+- **注意**：计算 `ASL失败` 时分母是**散列函数取模后的地址数 $p$**（不是总表长 $m$！）。)MD"
+    });
+    chapters.push_back({
+        "ch_408_6", "book_408_ds", 6, "第 6 章｜内部排序与堆", 287, 340,
+        R"MD(## 八大内部排序核心速查表
+
+| 排序算法 | 平均时间 | 最坏时间 | 空间 | 稳定性 | 特征 |
+| --- | --- | --- | --- | --- | --- |
+| 直接插入 | $O(n^2)$ | $O(n^2)$ | $O(1)$ | 稳定 | 基本有序时接近 $O(n)$ |
+| 希尔排序 | $O(n^{1.3})$ | $O(n^2)$ | $O(1)$ | 不稳定 | 分组插入 |
+| 冒泡排序 | $O(n^2)$ | $O(n^2)$ | $O(1)$ | 稳定 | 每趟确定 1 个最终位置 |
+| 简单选择 | $O(n^2)$ | $O(n^2)$ | $O(1)$ | 不稳定 | 比较次数与初态无关 |
+| 快速排序 | **$O(n\log n)$** | $O(n^2)$ | $O(\log n)$ | 不稳定 | **有序时最坏**；内部平均最快 |
+| 堆排序 | $O(n\log n)$ | $O(n\log n)$ | $O(1)$ | 不稳定 | **自底向上建堆仅 O(n)** |
+| 二路归并 | $O(n\log n)$ | $O(n\log n)$ | $O(n)$ | 稳定 | 外部排序核心 |
+| 基数排序 | $O(d(n+r))$ | $O(d(n+r))$ | $O(r)$ | 稳定 | 非比较排序 |
+
+- **口诀（不稳定排序）**：**快（快排）、些（希尔）、选（选择）、堆（堆排）**——简称“快些选堆”。)MD"
+    });
 
     // --- Chapter 1 ---
     problems.push_back({
@@ -707,7 +797,14 @@ using namespace std;)CPP",
     });
 
     // =========================================================================
-    // Book 2: 考研复试机试与 C/C++ 核心模板实战 (8 Problems, classic templates)
+    // Books 2–4: 408 计组 (CO) / 操作系统 (OS) / 计算机网络 (CN)
+    // =========================================================================
+    seed_408_co(books, chapters, problems);
+    seed_408_os(books, chapters, problems);
+    seed_408_cn(books, chapters, problems);
+
+    // =========================================================================
+    // Book 5: 考研复试机试与 C/C++ 核心模板实战 (8 Problems, classic templates)
     // =========================================================================
     books.push_back({
         "book_retest_algo",
@@ -719,10 +816,10 @@ using namespace std;)CPP",
         true
     });
 
-    chapters.push_back({"ch_rt_1", "book_retest_algo", 1, "第 1 章｜双指针与前缀和", 1, 45});
-    chapters.push_back({"ch_rt_2", "book_retest_algo", 2, "第 2 章｜快速排序与贪心", 46, 92});
-    chapters.push_back({"ch_rt_3", "book_retest_algo", 3, "第 3 章｜并查集与字符串 KMP", 93, 148});
-    chapters.push_back({"ch_rt_4", "book_retest_algo", 4, "第 4 章｜动态规划经典模板", 149, 210});
+    chapters.push_back({"ch_rt_1", "book_retest_algo", 1, "第 1 章｜双指针与前缀和", 1, 45, ""});
+    chapters.push_back({"ch_rt_2", "book_retest_algo", 2, "第 2 章｜快速排序与贪心", 46, 92, ""});
+    chapters.push_back({"ch_rt_3", "book_retest_algo", 3, "第 3 章｜并查集与字符串 KMP", 93, 148, ""});
+    chapters.push_back({"ch_rt_4", "book_retest_algo", 4, "第 4 章｜动态规划经典模板", 149, 210, ""});
 
     problems.push_back({
         "p_rt_101", "book_retest_algo", "ch_rt_1", 1, "RT-101", "区间和快速查询（一维前缀和）",
@@ -1154,6 +1251,143 @@ int main() {
         R"JSON([{"label":"经典序列","input":"6\n10 9 2 5 3 7","expected":"3"},{"label":"严格递减","input":"4\n9 7 5 3","expected":"1"},{"label":"全相同元素","input":"5\n4 4 4 4 4","expected":"1"},{"label":"整体递增","input":"5\n1 3 5 7 9","expected":"5"}])JSON",
         186, true
     });
+
+    // =========================================================================
+    // Book 3: 数据结构课程库精华（第 7–12 章同步，共 32 题，显式标注来源与重合考点）
+    // =========================================================================
+    std::vector<DsChapter> ds_chaps;
+    std::vector<DsLesson> ds_lessons;
+    ds_seed::seed_ch7_ch10(ds_chaps, ds_lessons);
+    ds_seed::seed_ch11_ch13(ds_chaps, ds_lessons);
+
+    books.push_back({
+        "book_ds_course_core",
+        "数据结构课程库精华（第 7–12 章同步）",
+        "课程库同步 · Ch7-12",
+        "",
+        "从「数据结构」课程库同步第 7–12 章核心编程题（共 32 题，已剔除 408 超纲的第 13 章），全部标注课程来源；与《408 精选》《复试模板》重合考点均已显式标注差异，避免重复困惑。",
+        "2026-12-28",
+        true
+    });
+
+    struct OverlapInfo {
+        const char* badge;
+        const char* note;
+    };
+    const std::map<std::string, OverlapInfo> overlap_map = {
+        {"ex_7_1",    {"同考点:DS-203进阶", "与《408 精选》DS-203 同考点（DS-203 为后缀表达式，本题为中缀含括号四则运算进阶版）"}},
+        {"ex_7_3a_1", {"同考点:DS-101完整版", "与《408 精选》DS-101 同考点（DS-101 为核心函数补全版，本题为独立完整程序版）"}},
+        {"ex_9_6",    {"同考点:RT-301", "与《复试模板》RT-301 同考点（课程库同步原题，可配合课程动画巩固）"}},
+        {"ex_9_7",    {"配套:DS-603实战", "与《408 精选》DS-603 配套（DS-603 为建堆复杂度简答题，本题为手写堆排序编码实战）"}},
+        {"ex_9_8",    {"同考点:DS-302", "与《408 精选》DS-302 同考点（课程库同步版）"}},
+        {"ex_10_4a",  {"同考点:DS-401", "与《408 精选》DS-401 同考点（课程库同步版）"}},
+        {"ex_10_6",   {"配套:DS-402实战", "与《408 精选》DS-402 配套（DS-402 为概念选择题，本题为字典序拓扑排序编程实战）"}},
+        {"ex_11_3",   {"同考点:RT-402", "与《复试模板》RT-402 同考点（课程库同步版）"}},
+        {"ex_11_7_1", {"同考点:RT-401", "与《复试模板》RT-401 同考点（课程库同步版）"}},
+        {"ex_12_2",   {"同考点:RT-302进阶", "与《复试模板》RT-302 同考点（RT-302 求首次出现位置，本题为含重叠出现次数统计进阶版）"}}
+    };
+
+    auto parse_ch_num = [](const std::string& cid) -> int {
+        if (cid.size() <= 2 || cid.rfind("ch", 0) != 0) return -1;
+        try {
+            return std::stoi(cid.substr(2));
+        } catch (...) {
+            return -1;
+        }
+    };
+
+    auto clean_ds_title = [](const std::string& raw) -> std::string {
+        for (const char* pfx : {"练习 1：", "练习 2：", "练习 3：", "练习："}) {
+            std::string sp(pfx);
+            if (raw.rfind(sp, 0) == 0) return raw.substr(sp.size());
+        }
+        return raw;
+    };
+
+    std::set<std::string> allowed_chaps;
+    std::map<std::string, int> chap_num_map;
+    std::map<std::string, std::string> chap_id_map;
+    int chap_sort = 1;
+    for (const auto& dc : ds_chaps) {
+        int cnum = parse_ch_num(dc.id);
+        if (cnum < 7 || cnum > 12) continue;
+        std::string scid = "ch_kc_" + std::to_string(cnum);
+        allowed_chaps.insert(dc.id);
+        chap_num_map[dc.id] = cnum;
+        chap_id_map[dc.id] = scid;
+        chapters.push_back({scid, "book_ds_course_core", chap_sort++, dc.title, 1, 1, ""});
+    }
+
+    std::map<std::string, int> chap_prob_seq;
+    int global_sort = 1;
+    for (const auto& les : ds_lessons) {
+        if (allowed_chaps.count(les.chapter_id) == 0) continue;
+        int cnum = chap_num_map[les.chapter_id];
+        const std::string& scid = chap_id_map[les.chapter_id];
+        int diff = (cnum <= 8) ? 2 : 3;
+
+        for (const auto& ex : les.exercises) {
+            int seq_in_ch = ++chap_prob_seq[les.chapter_id];
+            std::string dcode = "KC-" + std::to_string(cnum * 100 + seq_in_ch);
+            std::string kind = (!ex.driver_prefix.empty() || !ex.driver_suffix.empty())
+                ? "coding_func" : "coding_full";
+
+            JsonValue tags = JsonValue::make_array();
+            tags.push_back("课程库同步");
+            tags.push_back("源自课程库 " + les.id);
+
+            auto oit = overlap_map.find(ex.id);
+            std::string stmt;
+            if (oit != overlap_map.end()) {
+                tags.push_back(oit->second.badge);
+                stmt = "> **来源与重合标注**：同步自「数据结构课程库」第 " + les.id +
+                       " 节（" + les.title + "）；" + oit->second.note + "。\n\n" + ex.prompt;
+            } else {
+                stmt = "> **来源标注**：同步自「数据结构课程库」第 " + les.id +
+                       " 节（" + les.title + "），已纳入每日备考计划与错题回炉。\n\n" + ex.prompt;
+            }
+
+            std::string analysis = "**课程库参考信息**：" + les.source_ref;
+            if (!les.time_comp.empty() || !les.space_comp.empty()) {
+                analysis += " · 时间复杂度 `" + les.time_comp + "` · 空间复杂度 `" + les.space_comp + "`";
+            }
+            analysis += "\n\n可前往左侧主导航「数据结构」→ `" + les.id + "` 观看配套彩色教程与算法动画演示。";
+
+            JsonValue hints = JsonValue::make_array();
+            hints.push_back("本题同步自「数据结构课程库」第 " + les.id + " 节，先对照时间复杂度 `" + les.time_comp + "` 确定核心数据结构。");
+            hints.push_back("检查边界输入、空集/单元素情况及整数溢出（必要时改用 `long long`）。");
+
+            problems.push_back({
+                "p_kc_" + ex.id,
+                "book_ds_course_core",
+                scid,
+                global_sort++,
+                dcode,
+                clean_ds_title(ex.title),
+                kind,
+                diff,
+                tags.dump(-1),
+                stmt,
+                "",
+                "",
+                "",
+                ex.sample_input,
+                ex.expected_output,
+                hints.dump(-1),
+                ex.starter_code,
+                ex.driver_prefix,
+                ex.driver_suffix,
+                ex.solution_code,
+                analysis,
+                "[]",
+                "",
+                "[]",
+                ex.tests_json,
+                0,
+                false
+            });
+        }
+    }
 }
 
 } // namespace study_seed

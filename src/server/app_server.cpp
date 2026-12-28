@@ -1111,12 +1111,54 @@ AppServer::HttpResponse AppServer::route_request(const HttpRequest& req) {
         if (!study_.import_book_confirm(body, book_id, &err)) {
             return {400, "application/json; charset=utf-8", make_error(err).dump()};
         }
+        int synced_notes_count = 0;
+        if (body.get("sync_notes_to_vault").as_bool(false) && body.get("chapters").is_array()) {
+            if (!vault_.root_exists()) {
+                vault_.ensure_initialized(false);
+            }
+            std::string bname = sanitize_path_seg(body.get("title").as_string("导入书籍"));
+            for (const auto& jc : body.get("chapters").arr_val) {
+                if (!jc.is_object()) continue;
+                std::string notes = jc.get("notes_md").as_string();
+                if (notes.empty()) continue;
+                std::string cname = sanitize_path_seg(jc.get("title").as_string("章节讲义"));
+                std::string rel = "书籍讲义/" + bname + "/" + cname + ".md";
+                std::string md = "# " + body.get("title").as_string("导入书籍") + " · " + jc.get("title").as_string("章节讲义") + "\n\n" + notes + "\n";
+                std::string verr;
+                if (vault_.create_note(rel, md, &verr)) ++synced_notes_count;
+            }
+        }
         JsonValue res = JsonValue::make_object();
         res["ok"] = true;
         res["book_id"] = book_id;
+        res["synced_notes_count"] = synced_notes_count;
         res["books"] = study_.get_books();
         res["total_problems"] = study_.total_problems();
         return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/chapter/sync-vault") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string chap_id = body.get("chapter_id").as_string();
+        std::string btitle, ctitle;
+        std::string md = study_.build_chapter_notes_markdown(chap_id, &btitle, &ctitle);
+        if (md.empty()) {
+            return {404, "application/json; charset=utf-8", make_error("未找到指定章节").dump()};
+        }
+        if (!vault_.root_exists()) {
+            vault_.ensure_initialized(false);
+        }
+        std::string rel = "408知识点讲义/" + sanitize_path_seg(btitle) + "/" + sanitize_path_seg(ctitle) + ".md";
+        std::string err;
+        bool ok = vault_.create_note(rel, md, &err);
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = ok;
+        res["synced_path"] = ok ? rel : "";
+        if (!ok) res["error"] = err;
+        return {ok ? 200 : 500, "application/json; charset=utf-8", res.dump()};
     }
 
     if (req.method == "POST" && req.path == "/api/study/book/delete") {

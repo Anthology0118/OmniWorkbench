@@ -16,6 +16,7 @@
 #include <cassert>
 #include <filesystem>
 #include <iostream>
+#include <set>
 #include <string>
 
 #ifndef _WIN32
@@ -386,8 +387,58 @@ void test_study_manager(const fs::path& tmp_dir) {
     fs::path dbp = tmp_dir / "test_study.db";
     omni::StudyManager sm(dbp.string());
     assert(sm.init());
-    assert(sm.total_books() >= 2);
-    assert(sm.total_problems() >= 26);
+    assert(sm.total_books() >= 6);
+    assert(sm.total_problems() >= 113);
+
+    // Verify all 4 four-subject 408 books have complete chapter knowledge guides (24 chapters total)
+    {
+        auto books_j = sm.get_books();
+        int guides_verified = 0;
+        for (const auto& b : books_j.arr_val) {
+            std::string bid = b.get("id").as_string();
+            if (bid == "book_408_ds" || bid == "book_408_co" || bid == "book_408_os" || bid == "book_408_cn") {
+                for (const auto& ch : b.get("chapters").arr_val) {
+                    assert(ch.get("has_notes").as_bool(false));
+                    assert(!ch.get("notes_md").as_string().empty());
+                    ++guides_verified;
+                }
+            }
+        }
+        assert(guides_verified == 24);
+    }
+
+    // Verify CO / OS / CN grading + 408 mixed mock exam
+    auto co_ok = sm.submit_problem("p_co_201", "choice", "", "A", "", "", true, false, 40, "2026-11-20");
+    assert(co_ok.ok && co_ok.all_passed && co_ok.status == "AC");
+    auto cn_ok = sm.submit_problem("p_cn_401", "choice", "", "B", "", "", true, false, 45, "2026-11-20");
+    assert(cn_ok.ok && cn_ok.all_passed && cn_ok.status == "AC");
+    auto os_sa = sm.submit_problem("p_os_204", "text", "plate=1,apple=0,orange=0", "", "ok", "", true, false, 90, "2026-11-20");
+    assert(os_sa.ok && os_sa.status == "SELF_OK");
+
+    auto mix_exam = sm.generate_mock_exam("408_all", "", 8, 4, 60);
+    assert(mix_exam.get("ok").as_bool(false));
+    assert(mix_exam.get("items").arr_val.size() >= 8);
+    {
+        std::set<std::string> seen_books;
+        for (const auto& it : mix_exam.get("items").arr_val) {
+            seen_books.insert(it.get("book_id").as_string());
+        }
+        assert(seen_books.size() >= 3);
+    }
+
+    // Verify synced DS Course Library Ch7-12 book and overlap tags
+    auto kc_probs = sm.get_problems("book_ds_course_core", "", "", "", 0, "");
+    assert(kc_probs.arr_val.size() == 32);
+    auto kc_detail = sm.get_problem_detail("p_kc_ex_7_3a_1");
+    assert(kc_detail.get("ok").as_bool(false));
+    std::string kc_tags = kc_detail.get("tags").dump(-1);
+    assert(kc_tags.find("课程库同步") != std::string::npos);
+    assert(kc_tags.find("同考点:DS-101完整版") != std::string::npos);
+    if (!omni::StudyManager::find_cpp_compiler().empty()) {
+        auto kr = sm.submit_problem("p_kc_ex_7_3a_1", "cpp17", kc_detail.get("solution_code").as_string(),
+                                    "", "", "", true, false, 60, "2026-11-20");
+        assert(kr.ok && kr.compiled && kr.all_passed && kr.status == "AC");
+    }
 
     auto dash = sm.get_dashboard("2026-11-20");
     assert(dash.get("ok").as_bool(false));
@@ -447,6 +498,7 @@ void test_study_manager(const fs::path& tmp_dir) {
     std::string md_src =
         "# 测试题册\n\n"
         "## 第 1 章｜基础\n\n"
+        "这里是本章知识点讲义正文，导入后应自动保存到 chapter.notes_md。\n\n"
         "### 例题 1 简单加法\n"
         "读取两个整数并输出和。\n"
         "样例输入: 1 2\n"
@@ -457,6 +509,7 @@ void test_study_manager(const fs::path& tmp_dir) {
     std::string imp_err;
     assert(sm.parse_book_file(md_book.string(), 1, 0, draft, &imp_err));
     assert(draft.get("chapters").arr_val.size() == 1);
+    assert(draft.get("chapters").arr_val[0].get("notes_md").as_string().find("知识点讲义") != std::string::npos);
     std::string new_book_id;
     assert(sm.import_book_confirm(draft, new_book_id, &imp_err));
     assert(!new_book_id.empty());
@@ -468,7 +521,7 @@ void test_study_manager(const fs::path& tmp_dir) {
         auto d2 = sm2.get_problem_detail("p_408_101");
         assert(d2.get("note").get("favorite").as_bool(false) == true);
         assert(d2.get("note").get("summary_md").as_string() == "三指针原地翻转");
-        assert(sm2.total_books() >= 3);
+        assert(sm2.total_books() >= 7);
     }
 
     // Optional PDF extraction smoke test if reference PDF exists on host

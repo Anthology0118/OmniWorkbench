@@ -1317,6 +1317,34 @@
       font-family: "JetBrains Mono", Consolas, monospace;
     }
     .study-stmt-box pre code { background: transparent; padding: 0; }
+    .study-callout {
+      padding: 8px 11px; margin: 0 0 8px 0; border-left: 3px solid var(--blue);
+      background: var(--blue-soft); border-radius: 0 8px 8px 0;
+      font-size: 12px; line-height: 1.55; color: var(--text-primary);
+    }
+    .study-notes-card {
+      margin: 10px 14px 4px; background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 12px; overflow: hidden; flex-shrink: 0;
+    }
+    .study-notes-head {
+      padding: 8px 12px; background: var(--bg-panel); border-bottom: 1px solid var(--border-line);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .study-notes-body {
+      padding: 11px 14px; max-height: 245px; overflow-y: auto; font-size: 12.2px; line-height: 1.62;
+      color: var(--text-primary); user-select: text;
+    }
+    .study-notes-body h4 { margin: 8px 0 4px; font-size: 13px; font-weight: 800; color: var(--text-primary); }
+    .study-notes-body h4:first-child { margin-top: 0; }
+    .study-notes-body ul { margin: 4px 0 6px; padding-left: 18px; }
+    .study-notes-body li { margin: 2px 0; }
+    .study-md-table {
+      width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 11.5px;
+    }
+    .study-md-table th, .study-md-table td {
+      border: 1px solid var(--border-line); padding: 5px 8px; text-align: left; vertical-align: top;
+    }
+    .study-md-table th { background: var(--bg-subtle); font-weight: 700; }
     .study-diff-grid {
       display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border-line);
       border-radius: 8px; overflow: hidden; font-size: 11px; font-family: "JetBrains Mono", Consolas, monospace;
@@ -2390,7 +2418,7 @@
               <strong style="font-size:12.5px;">书籍书架</strong>
               <button class="study-btn sm primary" onclick="openStudyImportModal()">+ 导入</button>
             </div>
-            <div id="study-books-list" style="padding:10px;display:flex;flex-direction:column;gap:7px;max-height:220px;overflow-y:auto;border-bottom:1px solid var(--border-line);"></div>
+            <div id="study-books-list" style="padding:10px;display:flex;flex-direction:column;gap:7px;max-height:46%;overflow-y:auto;border-bottom:1px solid var(--border-line);"></div>
             <div style="padding:8px 12px 4px;font-size:11px;font-weight:700;color:var(--text-muted);">章节目录</div>
             <div id="study-chapters-list" style="flex:1;overflow-y:auto;padding:4px 8px 10px;display:flex;flex-direction:column;gap:3px;"></div>
           </aside>
@@ -2423,7 +2451,20 @@
               </select>
               <button class="study-btn sm" onclick="openStudyNewProblem()">+ 新建题目</button>
             </div>
-            <div style="flex:1;overflow:auto;">
+            <div style="flex:1;overflow:auto;display:flex;flex-direction:column;min-height:0;">
+              <div id="study-chapter-notes-card" class="study-notes-card hidden">
+                <div class="study-notes-head">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <span class="study-pill blue" style="font-size:10px;">章节精讲讲义</span>
+                    <strong id="study-notes-title" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">章节知识点</strong>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button class="study-btn sm" onclick="syncStudyChapterToVault()">📥 同步至知识库</button>
+                    <button class="study-btn sm" id="study-notes-toggle-btn" onclick="toggleStudyChapterNotes()">收起讲义</button>
+                  </div>
+                </div>
+                <div id="study-notes-body" class="study-notes-body study-stmt-box"></div>
+              </div>
               <table class="study-table">
                 <thead>
                   <tr>
@@ -2630,10 +2671,13 @@
             <input id="study-imp-path" class="study-input" style="flex:1;min-width:220px;" placeholder="选择或输入本地 PDF / JSON / MD 文件绝对路径..." />
             <button class="study-btn" onclick="pickStudyImportFile()">浏览文件</button>
             <input id="study-imp-pstart" class="study-input" style="width:74px;" type="number" min="1" value="1" title="起始页" placeholder="起始页" />
-            <input id="study-imp-pend" class="study-input" style="width:74px;" type="number" min="0" value="40" title="结束页 (0=全书)" placeholder="结束页" />
+            <input id="study-imp-pend" class="study-input" style="width:74px;" type="number" min="0" value="150" title="结束页 (0=全书, 单次最多150页)" placeholder="结束页" />
             <button class="study-btn primary" onclick="previewStudyImport()">解析预览</button>
           </div>
-          <div id="study-imp-status" class="study-muted">支持 PyMuPDF 高精度字体/目录解析（内置 C++ 流解析回退），导入前可自由增删改章节与题型。</div>
+          <label style="font-size:11.5px;display:flex;align-items:center;gap:6px;color:var(--text-secondary);">
+            <input id="study-imp-sync-vault" type="checkbox" checked /> 同时将提取的章节知识点讲义同步至本地「知识库」（`书籍讲义/`）
+          </label>
+          <div id="study-imp-status" class="study-muted">支持 PyMuPDF 双通道提取（知识点讲义 + 题目/代码，单次最多 150 页，大部头书可按页码分批导入）；导入前可自由修改。</div>
           <div id="study-imp-preview" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
         <div class="study-modal-foot">
@@ -9207,6 +9251,10 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
       if (initTab === 'study') {
         await ensureStudyLoaded();
+        const qBook = params.get('book');
+        const qChap = params.get('chapter');
+        if (qBook) studyBankBookId = qBook;
+        if (qChap) studyBankChapId = qChap;
         const qSub = params.get('sub');
         if (qSub && ['dashboard', 'bank', 'solver', 'templates', 'mock'].includes(qSub)) switchStudySub(qSub);
         const qProb = params.get('problem');
@@ -9281,14 +9329,113 @@ function studyEsc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+function studyOriginBadgesHtml(tags) {
+  if (!Array.isArray(tags) || !tags.length) return '';
+  let html = '';
+  if (tags.includes('课程库同步')) {
+    html += `<span class="study-pill blue" style="font-size:9.5px;padding:1px 5px;">课程库</span>`;
+  }
+  tags.forEach(t => {
+    if (typeof t === 'string' && (t.startsWith('同考点:') || t.startsWith('配套:'))) {
+      html += ` <span class="study-pill warn" style="font-size:9.5px;padding:1px 5px;">${studyEsc(t)}</span>`;
+    }
+  });
+  return html;
+}
+
+function studyRenderMath(expr) {
+  let s = String(expr || '').trim();
+  s = s.replace(/\\text\{([^{}]*)\}/g, '$1')
+       .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)')
+       .replace(/\\binom\{([^{}]+)\}\{([^{}]+)\}/g, 'C($1,$2)')
+       .replace(/\\times/g, '×').replace(/\\cdot/g, '·')
+       .replace(/\\oplus/g, '⊕').replace(/\\le/g, '≤').replace(/\\ge/g, '≥')
+       .replace(/\\neq/g, '≠').replace(/\\pm/g, '±').replace(/\\infty/g, '∞')
+       .replace(/\\sim/g, '~').replace(/\\approx/g, '≈').replace(/\\tau/g, 'τ')
+       .replace(/\\alpha/g, 'α').replace(/\\lfloor/g, '⌊').replace(/\\rfloor/g, '⌋')
+       .replace(/\\log_2/g, 'log₂').replace(/\\log/g, 'log').replace(/\\lg/g, 'lg')
+       .replace(/\\min/g, 'min').replace(/\\max/g, 'max')
+       .replace(/\\;/g, ' ').replace(/\\,/g, ' ');
+  s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>')
+       .replace(/\^([0-9a-zA-Z+\-])/g, '<sup>$1</sup>')
+       .replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>')
+       .replace(/_([0-9a-zA-Z])/g, '<sub>$1</sub>');
+  return `<span style="font-family:'Cambria Math','Times New Roman',serif;font-style:italic;padding:0 1px;">${s}</span>`;
+}
+
+function studyInlineMd(escapedLine) {
+  return escapedLine
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\$\$([^$]+)\$\$/g, (_, m) => `<div style="margin:4px 0;text-align:center;">${studyRenderMath(m)}</div>`)
+    .replace(/\$([^$\n]+)\$/g, (_, m) => studyRenderMath(m));
+}
+
 function studyFormatMd(md) {
   if (!md) return '';
-  let out = studyEsc(md);
-  out = out.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => `<pre><code>${code}</code></pre>`);
-  out = out.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  out = out.replace(/\n/g, '<br>');
-  return out;
+  const codeBlocks = [];
+  const raw = String(md).replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre><code>${studyEsc(code)}</code></pre>`);
+    return `\n@@CODEBLOCK_${idx}@@\n`;
+  });
+  const lines = raw.split(/\r?\n/);
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    const cbMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
+    if (cbMatch) {
+      out.push(codeBlocks[Number(cbMatch[1])]);
+      ++i;
+      continue;
+    }
+    if (!trimmed) {
+      ++i;
+      continue;
+    }
+    // Markdown table block
+    if (trimmed.startsWith('|') && i + 1 < lines.length && lines[i + 1].trim().match(/^\|[\s\-:|]+\|$/)) {
+      const parseCells = row => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => studyInlineMd(studyEsc(c.trim())));
+      const headers = parseCells(trimmed);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        rows.push(parseCells(lines[i]));
+        ++i;
+      }
+      out.push(`<table class="study-md-table"><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    if (trimmed.startsWith('### ')) {
+      out.push(`<h4>${studyInlineMd(studyEsc(trimmed.slice(4)))}</h4>`);
+      ++i;
+      continue;
+    }
+    if (trimmed.startsWith('## ')) {
+      out.push(`<h4>${studyInlineMd(studyEsc(trimmed.slice(3)))}</h4>`);
+      ++i;
+      continue;
+    }
+    if (trimmed.startsWith('> ')) {
+      out.push(`<div class="study-callout">${studyInlineMd(studyEsc(trimmed.slice(2)))}</div>`);
+      ++i;
+      continue;
+    }
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      const items = [];
+      while (i < lines.length && (lines[i].trim().startsWith('- ') || lines[i].trim().startsWith('* '))) {
+        items.push(`<li>${studyInlineMd(studyEsc(lines[i].trim().slice(2)))}</li>`);
+        ++i;
+      }
+      out.push(`<ul>${items.join('')}</ul>`);
+      continue;
+    }
+    out.push(`<div style="margin:2px 0;">${studyInlineMd(studyEsc(line))}</div>`);
+    ++i;
+  }
+  return out.join('');
 }
 
 async function ensureStudyLoaded() {
@@ -9411,6 +9558,7 @@ function renderStudyQueue(elId, items, emptyText) {
       <div style="min-width:0;display:flex;align-items:center;gap:7px;">
         <span class="study-pill mono" style="font-size:10px;">${studyEsc(p.display_code)}</span>
         <span style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${studyEsc(p.title)}</span>
+        ${studyOriginBadgesHtml(p.tags)}
       </div>
       <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
         <span class="study-pill" style="font-size:10px;">${studyEsc(p.kind_label)}</span>
@@ -9466,6 +9614,7 @@ async function loadStudyBank() {
   if (d.ok) studyBooks = d.books || [];
   if (!studyBankBookId && studyBooks.length > 0) studyBankBookId = studyBooks[0].id;
   renderStudyBooksSidebar();
+  renderStudyChapterNotesCard();
   await renderStudyBankProblems();
 }
 
@@ -9511,16 +9660,55 @@ function renderStudyBooksSidebar() {
   }).join('');
 }
 
+let studyNotesCollapsed = false;
+
+function renderStudyChapterNotesCard() {
+  const card = document.getElementById('study-chapter-notes-card');
+  const titleEl = document.getElementById('study-notes-title');
+  const bodyEl = document.getElementById('study-notes-body');
+  const btnEl = document.getElementById('study-notes-toggle-btn');
+  if (!card || !titleEl || !bodyEl) return;
+  const book = studyBooks.find(b => b.id === studyBankBookId);
+  const chap = book ? (book.chapters || []).find(c => c.id === studyBankChapId) : null;
+  if (!chap || !chap.notes_md || !chap.notes_md.trim()) {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+  titleEl.textContent = `${book.title} · ${chap.title}`;
+  bodyEl.innerHTML = studyFormatMd(chap.notes_md);
+  bodyEl.classList.toggle('hidden', studyNotesCollapsed);
+  if (btnEl) btnEl.textContent = studyNotesCollapsed ? '展开讲义' : '收起讲义';
+}
+
+function toggleStudyChapterNotes() {
+  studyNotesCollapsed = !studyNotesCollapsed;
+  renderStudyChapterNotesCard();
+}
+
+async function syncStudyChapterToVault() {
+  if (!studyBankChapId) return;
+  const res = await api('/api/study/chapter/sync-vault', {
+    method: 'POST',
+    body: JSON.stringify({ chapter_id: studyBankChapId })
+  });
+  if (!res.ok) { showToast(res.error || '同步失败'); return; }
+  showToast(`已同步至知识库：${res.synced_path}`);
+}
+
 function selectStudyBook(bid) {
   studyBankBookId = bid;
   studyBankChapId = '';
   renderStudyBooksSidebar();
+  renderStudyChapterNotesCard();
   renderStudyBankProblems();
 }
 
 function selectStudyChapter(cid) {
   studyBankChapId = cid;
+  studyNotesCollapsed = false;
   renderStudyBooksSidebar();
+  renderStudyChapterNotesCard();
   renderStudyBankProblems();
 }
 
@@ -9552,7 +9740,7 @@ async function renderStudyBankProblems() {
       <tr class="study-row" onclick="openStudyProblem('${studyEsc(p.id)}')">
         <td class="mono" style="font-weight:700;font-size:11.5px;">${studyEsc(p.display_code)}</td>
         <td>
-          <div style="font-weight:600;">${p.favorite ? '★ ' : ''}${studyEsc(p.title)} ${p.is_template ? '<span class="study-pill purple" style="font-size:9.5px;padding:1px 5px;">模板</span>' : ''}</div>
+          <div style="font-weight:600;display:flex;align-items:center;gap:5px;flex-wrap:wrap;"><span>${p.favorite ? '★ ' : ''}${studyEsc(p.title)}</span>${p.is_template ? '<span class="study-pill purple" style="font-size:9.5px;padding:1px 5px;">模板</span>' : ''}${studyOriginBadgesHtml(p.tags)}</div>
           ${p.has_note ? '<span class="study-muted">含复盘笔记</span>' : ''}
         </td>
         <td class="study-muted">${studyEsc(p.chapter_title)}</td>
@@ -10189,7 +10377,10 @@ async function loadStudyTemplates() {
 function populateStudyMockBooks() {
   const sel = document.getElementById('study-mock-book');
   if (!sel) return;
-  sel.innerHTML = `<option value="all">全部书籍混合抽题</option>` + studyBooks.map(b => `<option value="${studyEsc(b.id)}">${studyEsc(b.title)}</option>`).join('');
+  sel.innerHTML =
+    `<option value="408_all">408 全四科按大纲混合抽题（DS+CO+OS+CN）</option>` +
+    `<option value="all">全部书籍混合抽题</option>` +
+    studyBooks.map(b => `<option value="${studyEsc(b.id)}">${studyEsc(b.title)}</option>`).join('');
 }
 
 async function startStudyMockExam() {
@@ -10303,9 +10494,15 @@ function renderStudyImportPreview() {
     <div class="study-card" style="box-shadow:none;padding:9px 11px;">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
         <input class="study-input" style="flex:1;font-weight:700;" value="${studyEsc(c.title)}" onchange="studyImportDraft.chapters[${ci}].title=this.value" />
-        <span class="study-muted">${(c.problems || []).length} 题</span>
+        <span class="study-muted">${(c.problems || []).length} 题${c.notes_md ? ' · 含讲义' : ''}</span>
         <button class="study-btn sm danger" onclick="studyImportDraft.chapters.splice(${ci},1);renderStudyImportPreview();">删章</button>
       </div>
+      ${c.notes_md ? `
+        <details style="margin-bottom:6px;">
+          <summary style="cursor:pointer;font-size:11px;color:var(--blue);font-weight:600;">查看 / 编辑本章提取的知识点讲义（${c.notes_md.length} 字）</summary>
+          <textarea class="study-textarea selectable-text" style="min-height:85px;margin-top:4px;font-size:11.5px;" onchange="studyImportDraft.chapters[${ci}].notes_md=this.value">${studyEsc(c.notes_md)}</textarea>
+        </details>
+      ` : ''}
       <div style="display:flex;flex-direction:column;gap:4px;">
         ${(c.problems || []).slice(0, 12).map((pr, pi) => `
           <div style="display:flex;gap:6px;align-items:center;">
@@ -10326,9 +10523,12 @@ function renderStudyImportPreview() {
 
 async function confirmStudyImport() {
   if (!studyImportDraft) return;
-  const res = await api('/api/study/import-confirm', { method: 'POST', body: JSON.stringify(studyImportDraft) });
+  const payload = Object.assign({}, studyImportDraft, {
+    sync_notes_to_vault: !!document.getElementById('study-imp-sync-vault')?.checked
+  });
+  const res = await api('/api/study/import-confirm', { method: 'POST', body: JSON.stringify(payload) });
   if (!res.ok) { showToast(res.error || '入库失败'); return; }
-  showToast('书籍已成功入库并加入书架');
+  showToast(res.synced_notes_count > 0 ? `书籍已入库，并同步 ${res.synced_notes_count} 章讲义至知识库` : '书籍已成功入库并加入书架');
   closeStudyImportModal();
   studyBankBookId = res.book_id || '';
   studyBankChapId = '';

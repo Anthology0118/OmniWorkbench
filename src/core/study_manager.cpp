@@ -606,9 +606,11 @@ void StudyManager::init_schema() {
         "  sort_order INTEGER,"
         "  title TEXT,"
         "  page_start INTEGER DEFAULT 1,"
-        "  page_end INTEGER DEFAULT 1"
+        "  page_end INTEGER DEFAULT 1,"
+        "  notes_md TEXT DEFAULT ''"
         ");"
     );
+    exec_sql("ALTER TABLE study_chapters ADD COLUMN notes_md TEXT DEFAULT '';");
     exec_sql(
         "CREATE TABLE IF NOT EXISTS study_problems ("
         "  id TEXT PRIMARY KEY,"
@@ -753,6 +755,14 @@ void StudyManager::seed_builtin_books() {
             chapters_.push_back(c);
             existing_chaps.insert(c.id);
             save_chapter_to_sqlite(c);
+        } else if (!c.notes_md.empty()) {
+            for (auto& ec : chapters_) {
+                if (ec.id == c.id && ec.notes_md.empty()) {
+                    ec.notes_md = c.notes_md;
+                    save_chapter_to_sqlite(ec);
+                    break;
+                }
+            }
         }
     }
     for (const auto& p : sprobs) {
@@ -794,7 +804,7 @@ void StudyManager::load_from_sqlite() {
         sqlite3_finalize(st);
     }
 
-    if (sqlite3_prepare_v2(db, "SELECT id,book_id,sort_order,title,page_start,page_end FROM study_chapters ORDER BY book_id, sort_order", -1, &st, nullptr) == SQLITE_OK) {
+    if (sqlite3_prepare_v2(db, "SELECT id,book_id,sort_order,title,page_start,page_end,notes_md FROM study_chapters ORDER BY book_id, sort_order", -1, &st, nullptr) == SQLITE_OK) {
         while (sqlite3_step(st) == SQLITE_ROW) {
             StudyChapter c;
             c.id = read_text_col(st, 0);
@@ -803,6 +813,7 @@ void StudyManager::load_from_sqlite() {
             c.title = read_text_col(st, 3);
             c.page_start = sqlite3_column_int(st, 4);
             c.page_end = sqlite3_column_int(st, 5);
+            c.notes_md = read_text_col(st, 6);
             chapters_.push_back(std::move(c));
         }
         sqlite3_finalize(st);
@@ -955,14 +966,15 @@ void StudyManager::save_chapter_to_sqlite(const StudyChapter& c) {
     if (!sqlite_ready_) return;
     sqlite3_stmt* st = nullptr;
     if (sqlite3_prepare_v2(static_cast<sqlite3*>(db_handle_),
-        "INSERT OR REPLACE INTO study_chapters (id,book_id,sort_order,title,page_start,page_end) "
-        "VALUES (?,?,?,?,?,?)", -1, &st, nullptr) == SQLITE_OK) {
+        "INSERT OR REPLACE INTO study_chapters (id,book_id,sort_order,title,page_start,page_end,notes_md) "
+        "VALUES (?,?,?,?,?,?,?)", -1, &st, nullptr) == SQLITE_OK) {
         bind_text_col(st, 1, c.id);
         bind_text_col(st, 2, c.book_id);
         sqlite3_bind_int(st, 3, c.sort_order);
         bind_text_col(st, 4, c.title);
         sqlite3_bind_int(st, 5, c.page_start);
         sqlite3_bind_int(st, 6, c.page_end);
+        bind_text_col(st, 7, c.notes_md);
         sqlite3_step(st);
         sqlite3_finalize(st);
     }
@@ -1157,6 +1169,7 @@ void StudyManager::load_fallback_json() {
             c.title = v.get("title").as_string();
             c.page_start = v.get("page_start").as_int(1);
             c.page_end = v.get("page_end").as_int(1);
+            c.notes_md = v.get("notes_md").as_string();
             if (!c.id.empty()) chapters_.push_back(std::move(c));
         }
     }
@@ -1283,6 +1296,7 @@ void StudyManager::save_fallback_json() const {
         o["title"] = c.title;
         o["page_start"] = c.page_start;
         o["page_end"] = c.page_end;
+        o["notes_md"] = c.notes_md;
         jchaps.push_back(std::move(o));
     }
     root["chapters"] = std::move(jchaps);
@@ -1619,6 +1633,8 @@ JsonValue StudyManager::get_books() const {
             co["title"] = c.title;
             co["page_start"] = c.page_start;
             co["page_end"] = c.page_end;
+            co["notes_md"] = c.notes_md;
+            co["has_notes"] = !trim_copy(c.notes_md).empty();
             co["total_count"] = ct;
             co["done_count"] = cd;
             co["review_count"] = cr;
@@ -2397,33 +2413,84 @@ JsonValue StudyManager::generate_mock_exam(const std::string& book_id,
                                            int choice_count,
                                            int coding_count,
                                            int duration_minutes) const {
-    std::vector<const StudyProblem*> choices;
-    std::vector<const StudyProblem*> codings;
-    for (const auto& p : problems_) {
-        if (!book_id.empty() && book_id != "all" && p.book_id != book_id) continue;
-        if (!chapter_id.empty() && chapter_id != "all" && p.chapter_id != chapter_id) continue;
-        if (p.kind == "choice") choices.push_back(&p);
-        else codings.push_back(&p);
-    }
-
     auto seed = static_cast<unsigned int>(
         std::chrono::steady_clock::now().time_since_epoch().count() & 0xffffffffu);
     std::mt19937 rng(seed);
-    std::shuffle(choices.begin(), choices.end(), rng);
-    std::shuffle(codings.begin(), codings.end(), rng);
+
+    std::vector<const StudyProblem*> picked_choices;
+    std::vector<const StudyProblem*> picked_codings;
+
+    if (book_id == "408_all") {
+        // Draw proportionally across all four 408 subjects (DS, CO, OS, CN)
+        const std::vector<std::string> subj_books = {
+            "book_408_ds", "book_408_co", "book_408_os", "book_408_cn"
+        };
+        std::vector<std::vector<const StudyProblem*>> c_buckets(4), d_buckets(4);
+        for (const auto& p : problems_) {
+            for (size_t si = 0; si < subj_books.size(); ++si) {
+                if (p.book_id == subj_books[si]) {
+                    if (p.kind == "choice") c_buckets[si].push_back(&p);
+                    else d_buckets[si].push_back(&p);
+                    break;
+                }
+            }
+        }
+        for (size_t si = 0; si < 4; ++si) {
+            std::shuffle(c_buckets[si].begin(), c_buckets[si].end(), rng);
+            std::shuffle(d_buckets[si].begin(), d_buckets[si].end(), rng);
+        }
+        // Round-robin pick to guarantee multi-subject balance
+        int want_c = std::max(0, choice_count);
+        for (int round = 0; static_cast<int>(picked_choices.size()) < want_c; ++round) {
+            bool added = false;
+            for (size_t si = 0; si < 4 && static_cast<int>(picked_choices.size()) < want_c; ++si) {
+                if (round < static_cast<int>(c_buckets[si].size())) {
+                    picked_choices.push_back(c_buckets[si][round]);
+                    added = true;
+                }
+            }
+            if (!added) break;
+        }
+        int want_d = std::max(0, coding_count);
+        for (int round = 0; static_cast<int>(picked_codings.size()) < want_d; ++round) {
+            bool added = false;
+            for (size_t si = 0; si < 4 && static_cast<int>(picked_codings.size()) < want_d; ++si) {
+                if (round < static_cast<int>(d_buckets[si].size())) {
+                    picked_codings.push_back(d_buckets[si][round]);
+                    added = true;
+                }
+            }
+            if (!added) break;
+        }
+    } else {
+        std::vector<const StudyProblem*> choices;
+        std::vector<const StudyProblem*> codings;
+        for (const auto& p : problems_) {
+            if (!book_id.empty() && book_id != "all" && p.book_id != book_id) continue;
+            if (!chapter_id.empty() && chapter_id != "all" && p.chapter_id != chapter_id) continue;
+            if (p.kind == "choice") choices.push_back(&p);
+            else codings.push_back(&p);
+        }
+        std::shuffle(choices.begin(), choices.end(), rng);
+        std::shuffle(codings.begin(), codings.end(), rng);
+        int cc = std::min(std::max(0, choice_count), static_cast<int>(choices.size()));
+        int dc = std::min(std::max(0, coding_count), static_cast<int>(codings.size()));
+        picked_choices.assign(choices.begin(), choices.begin() + cc);
+        picked_codings.assign(codings.begin(), codings.begin() + dc);
+    }
 
     JsonValue items = JsonValue::make_array();
-    int cc = std::min(std::max(0, choice_count), static_cast<int>(choices.size()));
-    int dc = std::min(std::max(0, coding_count), static_cast<int>(codings.size()));
+    int cc = static_cast<int>(picked_choices.size());
+    int dc = static_cast<int>(picked_codings.size());
 
     for (int i = 0; i < cc; ++i) {
-        JsonValue item = problem_to_summary_json(*choices[i]);
+        JsonValue item = problem_to_summary_json(*picked_choices[i]);
         item["exam_order"] = static_cast<int>(items.arr_val.size()) + 1;
         item["points"] = 5;
         items.push_back(std::move(item));
     }
     for (int i = 0; i < dc; ++i) {
-        JsonValue item = problem_to_summary_json(*codings[i]);
+        JsonValue item = problem_to_summary_json(*picked_codings[i]);
         item["exam_order"] = static_cast<int>(items.arr_val.size()) + 1;
         item["points"] = 15;
         items.push_back(std::move(item));
@@ -2432,12 +2499,30 @@ JsonValue StudyManager::generate_mock_exam(const std::string& book_id,
     JsonValue exam = JsonValue::make_object();
     exam["ok"] = true;
     exam["exam_id"] = make_uid("mock");
-    exam["title"] = "全真限时模拟训练";
+    exam["title"] = (book_id == "408_all") ? "408 全四科按大纲混合模拟" : "全真限时模拟训练";
     exam["duration_minutes"] = std::max(5, std::min(180, duration_minutes));
     exam["created_at"] = current_timestamp_str();
     exam["total_points"] = cc * 5 + dc * 15;
     exam["items"] = std::move(items);
     return exam;
+}
+
+std::string StudyManager::build_chapter_notes_markdown(const std::string& chapter_id,
+                                                       std::string* out_book_title,
+                                                       std::string* out_chapter_title) const {
+    const StudyChapter* c = find_chapter(chapter_id);
+    if (!c) return "";
+    const StudyBook* b = find_book(c->book_id);
+    if (out_book_title) *out_book_title = b ? b->title : "408 讲义";
+    if (out_chapter_title) *out_chapter_title = c->title;
+    std::ostringstream md;
+    md << "# " << (b ? b->title + " · " : "") << c->title << "\n\n";
+    if (!trim_copy(c->notes_md).empty()) {
+        md << c->notes_md << "\n";
+    } else {
+        md << "> 本章暂无预置知识点讲义，可在导入书籍时提取或手动补充。\n";
+    }
+    return md.str();
 }
 
 std::string StudyManager::build_problem_note_markdown(const std::string& problem_id) const {
@@ -2550,6 +2635,7 @@ bool StudyManager::parse_markdown_book(const std::string& md_path, JsonValue& ou
     };
     struct DraftChap {
         std::string title;
+        std::string notes_md;
         std::vector<DraftProb> probs;
     };
 
@@ -2578,8 +2664,9 @@ bool StudyManager::parse_markdown_book(const std::string& md_path, JsonValue& ou
 
     auto flush_chap = [&]() {
         flush_prob();
-        if (!cur_chap.probs.empty() || chaps.empty()) {
-            if (!cur_chap.probs.empty()) chaps.push_back(std::move(cur_chap));
+        if (!cur_chap.probs.empty() || !trim_copy(cur_chap.notes_md).empty()) {
+            cur_chap.notes_md = trim_copy(cur_chap.notes_md);
+            chaps.push_back(std::move(cur_chap));
         }
         cur_chap = DraftChap{};
     };
@@ -2600,6 +2687,8 @@ bool StudyManager::parse_markdown_book(const std::string& md_path, JsonValue& ou
                     else if (mode == "sample_out") cur_prob.sample_out = trim_copy(fence_buf);
                     else if (cur_prob.code.empty()) cur_prob.code = trim_copy(fence_buf);
                     else cur_prob.body += "\n```\n" + fence_buf + "```\n";
+                } else {
+                    cur_chap.notes_md += "\n```text\n" + fence_buf + "```\n\n";
                 }
                 mode.clear();
             }
@@ -2658,6 +2747,8 @@ bool StudyManager::parse_markdown_book(const std::string& md_path, JsonValue& ou
             } else {
                 cur_prob.body += line + "\n";
             }
+        } else {
+            cur_chap.notes_md += line + "\n";
         }
     }
     flush_chap();
@@ -2678,6 +2769,7 @@ bool StudyManager::parse_markdown_book(const std::string& md_path, JsonValue& ou
         co["title"] = chaps[ci].title;
         co["page_start"] = 1;
         co["page_end"] = 1;
+        co["notes_md"] = chaps[ci].notes_md;
         JsonValue jprobs = JsonValue::make_array();
         for (const auto& dp : chaps[ci].probs) {
             JsonValue po = JsonValue::make_object();
@@ -2755,9 +2847,9 @@ total_pages = len(doc)
 if p_start < 1: p_start = 1
 if p_end <= 0 or p_end > total_pages: p_end = total_pages
 if p_end < p_start: p_end = p_start
-# Cap single preview extraction to 80 pages to stay responsive
-if p_end - p_start + 1 > 80:
-    p_end = p_start + 79
+# Cap single preview extraction to 150 pages to stay responsive
+if p_end - p_start + 1 > 150:
+    p_end = p_start + 149
 
 def is_mono_span(span):
     flags = span.get("flags", 0)
@@ -2775,20 +2867,30 @@ prob_re = re.compile(r'^\s*(例题?\s*\d+[\.\d-]*|练习\s*\d+[\.\d-]*|习题\s*
 choice_re = re.compile(r'^\s*([A-D])\s*[\.、\)）]\s*(.+)')
 
 chapters = []
-cur_chap = {"title": "第 1 章｜提取内容", "page_start": p_start, "page_end": p_start, "problems": []}
+cur_chap = {"title": "第 1 章｜提取内容", "page_start": p_start, "page_end": p_start, "notes_md": "", "problems": []}
 cur_prob = None
 cur_code_lines = []
 total_chars = 0
 
+def append_note(line):
+    global cur_chap
+    if not line:
+        return
+    if len(cur_chap["notes_md"]) < 12000:
+        cur_chap["notes_md"] += line + "\n"
+
 def flush_code():
     global cur_code_lines, cur_prob
-    if cur_code_lines and cur_prob is not None:
+    if cur_code_lines:
         snippet = "\n".join(cur_code_lines).strip()
         if snippet:
-            if not cur_prob["solution_code"]:
-                cur_prob["solution_code"] = snippet
+            if cur_prob is not None:
+                if not cur_prob["solution_code"]:
+                    cur_prob["solution_code"] = snippet
+                else:
+                    cur_prob["solution_code"] += "\n\n" + snippet
             else:
-                cur_prob["solution_code"] += "\n\n" + snippet
+                append_note("```cpp\n" + snippet + "\n```")
     cur_code_lines = []
 
 def flush_prob():
@@ -2812,7 +2914,8 @@ def flush_prob():
 def flush_chap():
     global cur_chap
     flush_prob()
-    if cur_chap["problems"]:
+    cur_chap["notes_md"] = cur_chap["notes_md"].strip()
+    if cur_chap["problems"] or cur_chap["notes_md"]:
         chapters.append(cur_chap)
 
 # Use TOC when available
@@ -2826,9 +2929,9 @@ prob_counter = 1
 for pno in range(p_start, p_end + 1):
     page = doc[pno - 1]
     if pno in toc_pages:
-        if cur_chap["problems"]:
+        if cur_chap["problems"] or len(cur_chap["notes_md"]) > 80:
             flush_chap()
-            cur_chap = {"title": toc_pages[pno][:60], "page_start": pno, "page_end": pno, "problems": []}
+            cur_chap = {"title": toc_pages[pno][:60], "page_start": pno, "page_end": pno, "notes_md": "", "problems": []}
         else:
             cur_chap["title"] = toc_pages[pno][:60]
     cur_chap["page_end"] = pno
@@ -2847,9 +2950,9 @@ for pno in range(p_start, p_end + 1):
             is_code = (mono_ratio >= 0.55 and len(stripped) >= 2) or bool(code_kw_re.search(stripped))
 
             if not is_code and chap_re.match(stripped) and len(stripped) <= 45 and not stripped.endswith("。") and not stripped.endswith("；"):
-                if cur_chap["problems"]:
+                if cur_chap["problems"] or len(cur_chap["notes_md"]) > 120:
                     flush_chap()
-                    cur_chap = {"title": stripped, "page_start": pno, "page_end": pno, "problems": []}
+                    cur_chap = {"title": stripped, "page_start": pno, "page_end": pno, "notes_md": "", "problems": []}
                 else:
                     cur_chap["title"] = stripped
                 continue
@@ -2877,27 +2980,13 @@ for pno in range(p_start, p_end + 1):
                 continue
 
             if cur_prob is None:
-                if is_code or len(stripped) > 12:
-                    cur_prob = {
-                        "display_code": f"PDF-{prob_counter}",
-                        "title": (stripped[:42] if not is_code else f"代码片段 (P{pno})"),
-                        "kind": "coding_full" if is_code else "short_answer",
-                        "difficulty": 2,
-                        "source_page": pno,
-                        "statement_md": "" if is_code else (stripped + "\n"),
-                        "sample_input": "",
-                        "sample_output": "",
-                        "starter_code": "",
-                        "solution_code": "",
-                        "analysis_md": "",
-                        "choices": [],
-                        "choice_answer": "",
-                        "tests": [],
-                        "tags": ["PDF提取"]
-                    }
-                    prob_counter += 1
+                if is_code:
+                    cur_code_lines.append(line_text)
                 else:
-                    continue
+                    if cur_code_lines:
+                        flush_code()
+                    append_note(stripped)
+                continue
 
             if is_code:
                 cur_code_lines.append(line_text)
@@ -3127,6 +3216,7 @@ bool StudyManager::import_book_confirm(const JsonValue& book_draft,
             ch.title = trim_copy(jc.get("title").as_string("第 " + std::to_string(ch.sort_order) + " 章"));
             ch.page_start = jc.get("page_start").as_int(1);
             ch.page_end = jc.get("page_end").as_int(ch.page_start);
+            ch.notes_md = jc.get("notes_md").as_string();
             chapters_.push_back(ch);
             save_chapter_to_sqlite(ch);
 

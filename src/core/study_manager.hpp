@@ -24,6 +24,7 @@ struct StudyChapter {
     std::string title;
     int page_start = 1;
     int page_end = 1;
+    std::string notes_md;
 };
 
 struct StudyProblem {
@@ -214,6 +215,9 @@ public:
                                         bool include_all_noted = true,
                                         std::string* out_title = nullptr) const;
     std::string build_problem_note_markdown(const std::string& problem_id) const;
+    std::string build_chapter_notes_markdown(const std::string& chapter_id,
+                                             std::string* out_book_title = nullptr,
+                                             std::string* out_chapter_title = nullptr) const;
 
     // Stats helpers
     int total_problems() const { return static_cast<int>(problems_.size()); }
