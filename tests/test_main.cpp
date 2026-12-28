@@ -6,6 +6,7 @@
 #include "../src/core/markdown.hpp"
 #include "../src/core/pdf_converter.hpp"
 #include "../src/core/platform_utils.hpp"
+#include "../src/core/study_manager.hpp"
 #include "../src/core/vault_manager.hpp"
 #include "../src/core/xml_doc.hpp"
 #include "../src/core/zip_archive.hpp"
@@ -381,6 +382,111 @@ static void test_ds_course(const fs::path& tmp_dir) {
     std::cout << "[PASS] test_ds_course\n";
 }
 
+void test_study_manager(const fs::path& tmp_dir) {
+    fs::path dbp = tmp_dir / "test_study.db";
+    omni::StudyManager sm(dbp.string());
+    assert(sm.init());
+    assert(sm.total_books() >= 2);
+    assert(sm.total_problems() >= 26);
+
+    auto dash = sm.get_dashboard("2026-11-20");
+    assert(dash.get("ok").as_bool(false));
+    assert(dash.get("heatmap").arr_val.size() == 90);
+
+    // Test choice grading (correct & wrong)
+    auto ch_detail = sm.get_problem_detail("p_408_402");
+    assert(ch_detail.get("ok").as_bool(false));
+    std::string ch_ans = ch_detail.get("choice_answer").as_string();
+    std::string wrong_ans = (ch_ans == "A") ? "B" : "A";
+    auto cr_wrong = sm.submit_problem("p_408_402", "choice", "", wrong_ans, "", "", true, false, 30, "2026-11-20");
+    assert(cr_wrong.ok && !cr_wrong.all_passed && cr_wrong.status == "WA");
+    assert(cr_wrong.next_review_date == "2026-11-21");
+
+    auto cr_ok = sm.submit_problem("p_408_402", "choice", "", ch_ans, "", "", true, false, 20, "2026-11-21");
+    assert(cr_ok.ok && cr_ok.all_passed && cr_ok.status == "AC");
+
+    // Test coding_func with driver wrapping & line-number adjustment when compiler available
+    if (!omni::StudyManager::find_cpp_compiler().empty()) {
+        auto fn_detail = sm.get_problem_detail("p_408_101");
+        assert(fn_detail.get("ok").as_bool(false));
+        auto fr_ok = sm.submit_problem("p_408_101", "cpp17", fn_detail.get("solution_code").as_string(),
+                                       "", "", "", true, false, 120, "2026-11-20");
+        assert(fr_ok.ok && fr_ok.compiled && fr_ok.all_passed && fr_ok.status == "AC");
+
+        // Intentional syntax error on line 1 of user function
+        auto fr_ce = sm.submit_problem("p_408_101", "cpp17", "ListNode* bad( {\n",
+                                       "", "", "", true, false, 10, "2026-11-20");
+        assert(fr_ce.ok && !fr_ce.compiled && fr_ce.status == "CE");
+        assert(fr_ce.stderr_text.find("main.cpp:1:") != std::string::npos ||
+               fr_ce.stderr_text.find("error") != std::string::npos);
+    }
+
+    // Test short_answer self rating
+    auto all_probs = sm.get_problems("", "", "short_answer", "", 0, "");
+    assert(!all_probs.arr_val.empty());
+    std::string sa_id = all_probs.arr_val[0].get("id").as_string();
+    auto sr_rev = sm.submit_problem(sa_id, "text", "我的算法思路草案", "", "review", "", true, false, 90, "2026-11-20");
+    assert(sr_rev.ok && sr_rev.status == "SELF_REVIEW");
+    auto sr_ok = sm.submit_problem(sa_id, "text", "完善思路", "", "ok", "", true, false, 60, "2026-11-21");
+    assert(sr_ok.ok && sr_ok.status == "SELF_OK");
+
+    // Note saving + mistake export
+    assert(sm.save_note("p_408_101", "[\"指针断链\"]", "三指针原地翻转", "注意保存 next", true, true, false, false, ""));
+    std::string md_title;
+    std::string md_out = sm.build_mistakes_markdown("", "", "指针断链", true, &md_title);
+    assert(md_out.find("指针断链") != std::string::npos);
+    assert(md_out.find("三指针原地翻转") != std::string::npos);
+
+    // Mock exam generator
+    auto exam = sm.generate_mock_exam("book_408_ds", "", 2, 2, 30);
+    assert(exam.get("ok").as_bool(false));
+    assert(exam.get("items").arr_val.size() >= 2);
+
+    // Markdown import preview & confirm
+    fs::path md_book = tmp_dir / "sample_book.md";
+    std::string md_src =
+        "# 测试题册\n\n"
+        "## 第 1 章｜基础\n\n"
+        "### 例题 1 简单加法\n"
+        "读取两个整数并输出和。\n"
+        "样例输入: 1 2\n"
+        "样例输出: 3\n"
+        "```cpp\n#include <iostream>\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b;return 0;}\n```\n";
+    assert(omni::write_file_utf8(md_book.string(), md_src));
+    omni::JsonValue draft;
+    std::string imp_err;
+    assert(sm.parse_book_file(md_book.string(), 1, 0, draft, &imp_err));
+    assert(draft.get("chapters").arr_val.size() == 1);
+    std::string new_book_id;
+    assert(sm.import_book_confirm(draft, new_book_id, &imp_err));
+    assert(!new_book_id.empty());
+
+    // Reload persistence check
+    {
+        omni::StudyManager sm2(dbp.string());
+        assert(sm2.init());
+        auto d2 = sm2.get_problem_detail("p_408_101");
+        assert(d2.get("note").get("favorite").as_bool(false) == true);
+        assert(d2.get("note").get("summary_md").as_string() == "三指针原地翻转");
+        assert(sm2.total_books() >= 3);
+    }
+
+    // Optional PDF extraction smoke test if reference PDF exists on host
+    fs::path ref_pdf = "/mnt/c/Users/34970/Desktop/abc/cpp/算法集训参考大纲.pdf";
+    std::error_code ec;
+    if (fs::exists(ref_pdf, ec)) {
+        omni::JsonValue pdf_draft;
+        std::string perr;
+        if (sm.parse_book_file(ref_pdf.string(), 1, 3, pdf_draft, &perr)) {
+            assert(pdf_draft.get("ok").as_bool(false));
+            std::cout << "  [INFO] PDF preview parser=" << pdf_draft.get("parser").as_string()
+                      << " chapters=" << pdf_draft.get("chapters").arr_val.size() << "\n";
+        }
+    }
+
+    std::cout << "[PASS] test_study_manager\n";
+}
+
 int main() {
     fs::path tmp = fs::temp_directory_path() / "omniworkbench_test_suite";
     std::error_code ec;
@@ -392,6 +498,7 @@ int main() {
     test_md_docx_roundtrip_and_pdf(tmp);
     test_vault_and_dict(tmp);
     test_ds_course(tmp);
+    test_study_manager(tmp);
     test_http_server();
 
     fs::remove_all(tmp, ec);

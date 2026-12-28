@@ -1123,6 +1123,294 @@
     }
     .ds-tc-row.pass { background: var(--emerald-soft); color: var(--emerald); }
     .ds-tc-row.fail { background: rgba(220,38,38,0.12); color: #DC2626; }
+
+    /* ======================================================================
+       考研刷题与每日备考闭环 (#view-study)
+       ====================================================================== */
+    #view-study {
+      flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+      background: var(--bg-app);
+    }
+    .study-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; background: var(--bg-panel); border-bottom: 1px solid var(--border-line);
+      flex-shrink: 0; flex-wrap: wrap;
+    }
+    .study-seg {
+      display: inline-flex; background: var(--bg-subtle); border: 1px solid var(--border-line);
+      border-radius: 10px; padding: 3px; gap: 2px;
+    }
+    .study-seg button {
+      border: none; background: transparent; color: var(--text-secondary); cursor: pointer;
+      padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      transition: all 0.15s ease; white-space: nowrap;
+    }
+    .study-seg button:hover { color: var(--text-primary); }
+    .study-seg button.active {
+      background: var(--bg-active); color: var(--text-active);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .study-top-actions {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    }
+    .study-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--border-line); background: var(--bg-card); color: var(--text-primary);
+      padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .study-btn:hover { background: var(--bg-subtle); }
+    .study-btn.primary {
+      background: var(--bg-active); color: var(--text-active); border-color: var(--bg-active);
+    }
+    .study-btn.primary:hover { opacity: 0.9; }
+    .study-btn.emerald {
+      background: var(--emerald); color: #fff; border-color: var(--emerald);
+    }
+    .study-btn.blue {
+      background: var(--blue); color: #fff; border-color: var(--blue);
+    }
+    .study-btn.danger {
+      color: #DC2626; border-color: rgba(220,38,38,0.28); background: rgba(220,38,38,0.06);
+    }
+    .study-btn.sm { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+    .study-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 600; border: 1px solid var(--border-line);
+      background: var(--bg-subtle); color: var(--text-secondary); white-space: nowrap;
+    }
+    .study-pill.ok { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(5,150,105,0.25); }
+    .study-pill.warn { background: rgba(217,119,6,0.12); color: #D97706; border-color: rgba(217,119,6,0.28); }
+    .study-pill.err { background: rgba(220,38,38,0.10); color: #DC2626; border-color: rgba(220,38,38,0.28); }
+    .study-pill.blue { background: var(--blue-soft); color: var(--blue); border-color: rgba(37,99,235,0.25); }
+    .study-pill.purple { background: var(--purple-soft); color: var(--purple); border-color: rgba(124,58,237,0.25); }
+
+    .study-subview { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+    .study-subview.hidden { display: none !important; }
+    .study-scroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .study-card {
+      background: var(--bg-card); border: 1px solid var(--border-line); border-radius: 14px;
+      padding: 14px; box-shadow: var(--card-shadow);
+    }
+    .study-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+    }
+    .study-card-title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); margin: 0; }
+    .study-dash-hero { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 12px; }
+    .study-dash-main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; align-items: start; }
+    @media (max-width: 1180px) {
+      .study-dash-hero { grid-template-columns: 1fr 1fr; }
+      .study-dash-main { grid-template-columns: 1fr; }
+    }
+    .study-ring-wrap { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+    .study-ring-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; line-height: 1.15;
+    }
+    .study-input, .study-textarea {
+      width: 100%; min-width: 0; max-width: 100%;
+      border: 1px solid var(--border-line); background: var(--bg-subtle); color: var(--text-primary);
+      border-radius: 8px; padding: 6px 9px; font-size: 12px; outline: none; font-family: inherit;
+    }
+    .study-select {
+      min-width: 0; max-width: 100%;
+      border: 1px solid var(--border-line); background: var(--bg-subtle); color: var(--text-primary);
+      border-radius: 8px; padding: 6px 9px; font-size: 12px; outline: none; font-family: inherit;
+    }
+    .study-input:focus, .study-select:focus, .study-textarea:focus {
+      border-color: var(--blue); background: var(--bg-card);
+    }
+    .study-queue-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border-line);
+      background: var(--bg-panel); cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .study-queue-row:hover { background: var(--bg-subtle); border-color: var(--text-muted); }
+    .study-heatmap {
+      display: grid; grid-template-columns: repeat(18, 1fr); gap: 3px;
+    }
+    .study-hm-cell {
+      aspect-ratio: 1 / 1; border-radius: 3px; background: var(--bg-subtle);
+      border: 1px solid rgba(128,128,128,0.12); transition: transform 0.1s ease;
+    }
+    .study-hm-cell:hover { transform: scale(1.25); z-index: 2; }
+    .study-hm-cell.l1 { background: rgba(16, 185, 129, 0.28); }
+    .study-hm-cell.l2 { background: rgba(16, 185, 129, 0.50); }
+    .study-hm-cell.l3 { background: rgba(5, 150, 105, 0.78); }
+    .study-hm-cell.l4 { background: #047857; }
+    .study-pbar {
+      height: 6px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden;
+    }
+    .study-pbar > div { height: 100%; background: var(--emerald); border-radius: 999px; transition: width 0.25s ease; }
+
+    /* Problem Bank Split */
+    .study-bank-wrap { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    .study-bank-side {
+      width: 276px; min-width: 230px; flex-shrink: 0; background: var(--bg-panel);
+      border-right: 1px solid var(--border-line); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .study-bank-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .study-book-item {
+      padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border-line);
+      background: var(--bg-card); cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+    }
+    .study-book-item.active {
+      border-color: var(--blue); background: var(--blue-soft);
+    }
+    .study-chap-item {
+      padding: 7px 9px; border-radius: 8px; cursor: pointer;
+      display: flex; flex-direction: column; gap: 4px; border: 1px solid transparent;
+    }
+    .study-chap-item:hover { background: var(--bg-subtle); }
+    .study-chap-item.active { background: var(--bg-active); color: var(--text-active); }
+    .study-chap-item.active .study-muted { color: rgba(255,255,255,0.72); }
+    [data-theme="dark"] .study-chap-item.active .study-muted { color: rgba(17,17,17,0.72); }
+    .study-muted { color: var(--text-muted); font-size: 11px; }
+    .study-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .study-table th {
+      text-align: left; padding: 8px 10px; font-size: 11px; color: var(--text-muted);
+      border-bottom: 1px solid var(--border-line); background: var(--bg-panel); position: sticky; top: 0; z-index: 2;
+    }
+    .study-table td {
+      padding: 8px 10px; border-bottom: 1px solid var(--border-line); vertical-align: middle;
+    }
+    .study-table tr.study-row:hover { background: var(--bg-subtle); cursor: pointer; }
+
+    /* Focus Solver */
+    .study-solver-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 12px; background: var(--bg-panel); border-bottom: 1px solid var(--border-line);
+      flex-shrink: 0; flex-wrap: wrap;
+    }
+    .study-solver-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    .study-solver-left {
+      width: 44%; min-width: 300px; display: flex; flex-direction: column; min-height: 0;
+      background: var(--bg-panel); overflow: hidden;
+    }
+    .study-solver-splitter {
+      width: 6px; cursor: col-resize; background: var(--border-line); flex-shrink: 0;
+      transition: background 0.14s ease;
+    }
+    .study-solver-splitter:hover { background: var(--blue); }
+    .study-solver-right {
+      flex: 1; min-width: 320px; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+      background: var(--bg-app);
+    }
+    .study-ltabs {
+      display: flex; align-items: center; gap: 2px; padding: 6px 10px 0; border-bottom: 1px solid var(--border-line);
+      background: var(--bg-panel); flex-shrink: 0;
+    }
+    .study-ltab {
+      border: none; background: transparent; color: var(--text-secondary); padding: 6px 10px;
+      font-size: 12px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
+    }
+    .study-ltab.active { color: var(--text-primary); border-bottom-color: var(--blue); }
+    .study-stmt-box {
+      font-size: 12.8px; line-height: 1.65; color: var(--text-primary); user-select: text;
+    }
+    .study-stmt-box pre {
+      background: #14171C; color: #E5E7EB; padding: 9px 11px; border-radius: 8px;
+      overflow-x: auto; font-size: 11.5px; line-height: 1.5; margin: 6px 0;
+    }
+    .study-stmt-box code {
+      background: var(--bg-subtle); padding: 1px 5px; border-radius: 4px; font-size: 11.5px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+    }
+    .study-stmt-box pre code { background: transparent; padding: 0; }
+    .study-diff-grid {
+      display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border-line);
+      border-radius: 8px; overflow: hidden; font-size: 11px; font-family: "JetBrains Mono", Consolas, monospace;
+    }
+    .study-diff-col { overflow-x: auto; background: #14171C; color: #E5E7EB; }
+    .study-diff-line { padding: 1px 7px; white-space: pre; min-height: 18px; }
+    .study-diff-line.diff-add { background: rgba(16,185,129,0.22); color: #A7F3D0; }
+    .study-diff-line.diff-rem { background: rgba(239,68,68,0.22); color: #FECACA; }
+    .study-diff-line.diff-eq { color: #CBD5E1; }
+
+    /* Colored Testcase Matrix */
+    .study-matrix-wrap {
+      padding: 8px 10px; background: var(--bg-panel); border-top: 1px solid var(--border-line);
+      max-height: 185px; overflow-y: auto; flex-shrink: 0;
+    }
+    .study-matrix-grid {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;
+    }
+    .study-case-tile {
+      min-width: 72px; padding: 6px 9px; border-radius: 8px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      border: 1px solid transparent; transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .study-case-tile:hover { transform: translateY(-1px); }
+    .study-case-tile.selected { box-shadow: 0 0 0 2px var(--text-primary); }
+    .study-case-tile.AC { background: rgba(16,185,129,0.16); color: #059669; border-color: rgba(16,185,129,0.4); }
+    .study-case-tile.WA { background: rgba(220,38,38,0.14); color: #DC2626; border-color: rgba(220,38,38,0.4); }
+    .study-case-tile.TLE { background: rgba(217,119,6,0.16); color: #D97706; border-color: rgba(217,119,6,0.4); }
+    .study-case-tile.CE { background: rgba(124,58,237,0.15); color: #7C3AED; border-color: rgba(124,58,237,0.4); }
+    .study-case-tile.RE { background: rgba(225,29,72,0.14); color: #E11D48; border-color: rgba(225,29,72,0.4); }
+    .study-case-code { font-weight: 800; font-size: 12px; }
+    .study-case-meta { font-size: 9.5px; opacity: 0.85; }
+
+    /* Choice Cards */
+    .study-choice-card {
+      display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--border-line); background: var(--bg-card); cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .study-choice-card:hover { background: var(--bg-subtle); }
+    .study-choice-card.selected { border-color: var(--blue); background: var(--blue-soft); }
+    .study-choice-card.correct { border-color: var(--emerald); background: var(--emerald-soft); }
+    .study-choice-card.wrong { border-color: #DC2626; background: rgba(220,38,38,0.10); }
+    .study-choice-key {
+      width: 24px; height: 24px; border-radius: 6px; background: var(--bg-subtle);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0;
+    }
+
+    /* Collapsible Note Drawer */
+    .study-note-drawer {
+      border-top: 1px solid var(--border-line); background: var(--bg-panel); flex-shrink: 0;
+    }
+    .study-note-toggle {
+      display: flex; align-items: center; justify-content: space-between; padding: 6px 12px;
+      cursor: pointer; font-size: 11.5px; font-weight: 600; color: var(--text-primary);
+    }
+    .study-note-body { padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+    .study-tag-chip {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border-line);
+      background: var(--bg-subtle); color: var(--text-secondary); cursor: pointer;
+    }
+    .study-tag-chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    /* Modals */
+    .study-modal-mask {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); z-index: 950;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .study-modal-mask.hidden { display: none !important; }
+    .study-modal {
+      width: min(860px, 96vw); max-height: 90vh; background: var(--bg-card); color: var(--text-primary);
+      border: 1px solid var(--border-line); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .study-modal-head {
+      padding: 12px 16px; border-bottom: 1px solid var(--border-line);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .study-modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .study-modal-foot {
+      padding: 10px 16px; border-top: 1px solid var(--border-line); background: var(--bg-panel);
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    }
+    .study-tpl-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;
+    }
+    .study-exam-pill {
+      min-width: 30px; height: 28px; border-radius: 7px; border: 1px solid var(--border-line);
+      background: var(--bg-card); color: var(--text-primary); font-size: 11.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .study-exam-pill.active { background: var(--bg-active); color: var(--text-active); border-color: var(--bg-active); }
+    .study-exam-pill.done { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(5,150,105,0.4); }
+    .study-exam-pill.miss { background: rgba(220,38,38,0.12); color: #DC2626; border-color: rgba(220,38,38,0.35); }
   </style>
 </head>
 <body data-theme="white">
@@ -1173,6 +1461,13 @@
           <path d="M10.5 7L7.5 15.5M13.5 7l3 8.5M8.5 18h7" stroke-linecap="round"/>
         </svg>
         <span>数据结构</span>
+      </button>
+      <button id="nav-study" class="nav-btn" onclick="switchTab('study')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 11l3 3L22 4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>考研刷题</span>
       </button>
       <button id="nav-tools" class="nav-btn" onclick="switchTab('tools')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1943,6 +2238,448 @@
     </main>
 
     <!-- ====================================================================
+         TAB 4：考研刷题与每日备考闭环
+         ==================================================================== -->
+    <main id="view-study" class="hidden">
+      <div class="study-topbar">
+        <div class="study-seg">
+          <button id="study-subbtn-dashboard" class="active" onclick="switchStudySub('dashboard')">今日驾驶舱</button>
+          <button id="study-subbtn-bank" onclick="switchStudySub('bank')">书籍题单</button>
+          <button id="study-subbtn-solver" onclick="switchStudySub('solver')">专注做题台</button>
+          <button id="study-subbtn-templates" onclick="switchStudySub('templates')">模板盲写</button>
+          <button id="study-subbtn-mock" onclick="switchStudySub('mock')">限时模拟</button>
+        </div>
+        <div class="study-top-actions">
+          <span id="study-compiler-pill" class="study-pill">检测编译器...</span>
+          <button class="study-btn" onclick="openStudyImportModal()">+ 导入书籍 / PDF</button>
+          <button class="study-btn" onclick="openStudyExportModal()">导出错题手册</button>
+        </div>
+      </div>
+
+      <!-- 子视图 1：今日驾驶舱 -->
+      <div id="study-pane-dashboard" class="study-subview">
+        <div class="study-scroll">
+          <div class="study-dash-hero">
+            <div class="study-card" style="display:flex;align-items:center;gap:14px;">
+              <div class="study-ring-wrap">
+                <svg width="92" height="92" viewBox="0 0 92 92">
+                  <circle cx="46" cy="46" r="38" fill="none" stroke="var(--bg-subtle)" stroke-width="8"/>
+                  <circle id="study-ring-fg" cx="46" cy="46" r="38" fill="none" stroke="var(--emerald)" stroke-width="8"
+                    stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76"
+                    transform="rotate(-90 46 46)"/>
+                </svg>
+                <div class="study-ring-center">
+                  <span id="study-ring-pct" style="font-size:18px;font-weight:800;">0%</span>
+                  <span id="study-ring-frac" class="study-muted">0/18</span>
+                </div>
+              </div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span id="study-target-school" style="font-size:14.5px;font-weight:800;">目标院校 · 计算机考研</span>
+                  <span id="study-countdown-pill" class="study-pill blue">倒计时 -- 天</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-secondary);display:flex;gap:12px;flex-wrap:wrap;">
+                  <span>连续打卡 <strong id="study-streak-days">0</strong> 天</span>
+                  <span>今日专注 <strong id="study-focus-min">0</strong> 分钟</span>
+                  <span>总进度 <strong id="study-overall-done">0/0</strong> 题</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                  <span id="study-stat-review" class="study-pill warn">待回炉 0</span>
+                  <span id="study-stat-fav" class="study-pill purple">收藏 0</span>
+                  <span id="study-stat-notes" class="study-pill">复盘笔记 0</span>
+                  <span id="study-stat-tpl" class="study-pill ok">模板 0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="study-card" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="study-card-head" style="margin-bottom:2px;">
+                <h3 class="study-card-title">每日强度与目标</h3>
+                <button class="study-btn sm primary" onclick="saveStudyPlan()">保存计划</button>
+              </div>
+              <div style="display:flex;gap:4px;">
+                <button class="study-btn sm" id="study-preset-foundation" onclick="applyStudyPreset('foundation')">基础</button>
+                <button class="study-btn sm" id="study-preset-intensive" onclick="applyStudyPreset('intensive')">强化</button>
+                <button class="study-btn sm" id="study-preset-sprint" onclick="applyStudyPreset('sprint')">冲刺</button>
+                <button class="study-btn sm" id="study-preset-custom" onclick="applyStudyPreset('custom')">自定义</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                <label style="font-size:10.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:2px;">
+                  新题
+                  <input id="study-plan-new" class="study-input" type="number" min="0" max="50" value="6" />
+                </label>
+                <label style="font-size:10.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:2px;">
+                  回炉
+                  <input id="study-plan-rev" class="study-input" type="number" min="0" max="50" value="4" />
+                </label>
+                <label style="font-size:10.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:2px;">
+                  选择
+                  <input id="study-plan-cho" class="study-input" type="number" min="0" max="100" value="8" />
+                </label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <input id="study-plan-date" class="study-input" type="date" />
+                <input id="study-plan-school" class="study-input" type="text" placeholder="目标院校/专业" />
+              </div>
+            </div>
+
+            <div class="study-card" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="study-card-head" style="margin-bottom:2px;">
+                <h3 class="study-card-title">快捷启动 &amp; 联动</h3>
+                <span id="study-pymupdf-pill" class="study-pill">PDF 引擎</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <button class="study-btn primary" onclick="jumpToNextStudyTask()">开始今日刷题</button>
+                <button class="study-btn" onclick="switchStudySub('bank')">浏览书籍题单</button>
+                <button class="study-btn" onclick="switchStudySub('templates')">模板盲写训练</button>
+                <button class="study-btn" onclick="switchStudySub('mock')">开启限时模拟</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <button class="study-btn sm" onclick="switchTab('english')">联动 English 词库</button>
+                <button class="study-btn sm" onclick="switchTab('knowledge')">打开知识库错题本</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="study-dash-main">
+            <div class="study-card" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="study-card-head" style="margin-bottom:0;">
+                <h3 class="study-card-title">今日任务清单（按艾宾浩斯轻柔排期）</h3>
+                <select id="study-plan-book" class="study-select" style="max-width:220px;" onchange="saveStudyPlan()"></select>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:#D97706;margin-bottom:6px;">1. 错题回炉队列（温故知新）</div>
+                <div id="study-q-review" style="display:flex;flex-direction:column;gap:5px;"></div>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:var(--blue);margin-bottom:6px;">2. 当前书籍新题推进</div>
+                <div id="study-q-new" style="display:flex;flex-direction:column;gap:5px;"></div>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:var(--purple);margin-bottom:6px;">3. 408 选择题快刷</div>
+                <div id="study-q-choice" style="display:flex;flex-direction:column;gap:5px;"></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="study-card">
+                <div class="study-card-head">
+                  <h3 class="study-card-title">近 90 天刷题热力图</h3>
+                  <span class="study-muted">悬停查看每日明细</span>
+                </div>
+                <div id="study-heatmap" class="study-heatmap"></div>
+              </div>
+
+              <div class="study-card">
+                <div class="study-card-head">
+                  <h3 class="study-card-title">薄弱章节诊断</h3>
+                  <span class="study-muted">点击直达章节题单</span>
+                </div>
+                <div id="study-weak-chapters" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 子视图 2：书籍题单 -->
+      <div id="study-pane-bank" class="study-subview hidden">
+        <div class="study-bank-wrap">
+          <aside class="study-bank-side">
+            <div style="padding:10px 12px;border-bottom:1px solid var(--border-line);display:flex;align-items:center;justify-content:space-between;">
+              <strong style="font-size:12.5px;">书籍书架</strong>
+              <button class="study-btn sm primary" onclick="openStudyImportModal()">+ 导入</button>
+            </div>
+            <div id="study-books-list" style="padding:10px;display:flex;flex-direction:column;gap:7px;max-height:220px;overflow-y:auto;border-bottom:1px solid var(--border-line);"></div>
+            <div style="padding:8px 12px 4px;font-size:11px;font-weight:700;color:var(--text-muted);">章节目录</div>
+            <div id="study-chapters-list" style="flex:1;overflow-y:auto;padding:4px 8px 10px;display:flex;flex-direction:column;gap:3px;"></div>
+          </aside>
+
+          <section class="study-bank-main">
+            <div style="padding:10px 14px;background:var(--bg-panel);border-bottom:1px solid var(--border-line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <input id="study-filter-q" class="study-input" style="flex:1;min-width:160px;" placeholder="搜索题号、标题、标签或题干..." oninput="renderStudyBankProblems()" />
+              <select id="study-filter-kind" class="study-select" onchange="renderStudyBankProblems()">
+                <option value="all">全部题型</option>
+                <option value="coding_full">完整编程题</option>
+                <option value="coding_func">核心函数补全</option>
+                <option value="choice">选择题</option>
+                <option value="short_answer">简答大题</option>
+              </select>
+              <select id="study-filter-status" class="study-select" onchange="renderStudyBankProblems()">
+                <option value="">全部状态</option>
+                <option value="todo">未做</option>
+                <option value="review">待巩固</option>
+                <option value="done">已通过</option>
+                <option value="fav">已收藏</option>
+                <option value="template">模板题</option>
+              </select>
+              <select id="study-filter-diff" class="study-select" onchange="renderStudyBankProblems()">
+                <option value="0">全部难度</option>
+                <option value="1">L1 基础</option>
+                <option value="2">L2 常规</option>
+                <option value="3">L3 进阶</option>
+                <option value="4">L4 强化</option>
+                <option value="5">L5 拓展</option>
+              </select>
+              <button class="study-btn sm" onclick="openStudyNewProblem()">+ 新建题目</button>
+            </div>
+            <div style="flex:1;overflow:auto;">
+              <table class="study-table">
+                <thead>
+                  <tr>
+                    <th style="width:76px;">题号</th>
+                    <th>题目标题</th>
+                    <th style="width:160px;">章节</th>
+                    <th style="width:96px;">题型</th>
+                    <th style="width:62px;">难度</th>
+                    <th style="width:76px;">状态</th>
+                    <th style="width:74px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="study-bank-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 子视图 3：专注做题台 -->
+      <div id="study-pane-solver" class="study-subview hidden">
+        <div class="study-solver-head">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
+            <button class="study-btn sm" onclick="switchStudySub('bank')">← 题单</button>
+            <span id="study-sv-breadcrumb" class="study-muted" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未选择题目</span>
+            <span id="study-sv-badge" class="study-pill">--</span>
+            <span id="study-blind-badge" class="study-pill purple hidden">盲写模式</span>
+            <span id="study-mock-badge" class="study-pill warn hidden">模拟计时 --:--</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="study-pill mono" id="study-timer-display" title="静默专注计时">00:00</span>
+            <button class="study-btn sm" id="study-timer-btn" onclick="toggleStudyTimer()">⏸</button>
+            <button class="study-btn sm" id="study-fav-btn" onclick="toggleStudyFlag('favorite')">☆ 收藏</button>
+            <button class="study-btn sm" id="study-tpl-btn" onclick="toggleStudyFlag('saved_template')">设为模板</button>
+            <button class="study-btn sm" onclick="stepStudyProblem(-1)">上一题</button>
+            <button class="study-btn sm" onclick="stepStudyProblem(1)">下一题</button>
+          </div>
+        </div>
+
+        <div class="study-solver-body" id="study-solver-body">
+          <section class="study-solver-left" id="study-solver-left">
+            <div class="study-ltabs">
+              <button class="study-ltab active" id="study-ltab-desc" onclick="switchStudyLeftTab('desc')">题目描述</button>
+              <button class="study-ltab" id="study-ltab-hints" onclick="switchStudyLeftTab('hints')">渐进提示</button>
+              <button class="study-ltab" id="study-ltab-sol" onclick="switchStudyLeftTab('sol')">原书解析与代码</button>
+              <button class="study-ltab" id="study-ltab-subs" onclick="switchStudyLeftTab('subs')">提交记录</button>
+            </div>
+            <div id="study-left-content" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;"></div>
+          </section>
+
+          <div class="study-solver-splitter" id="study-solver-splitter" title="拖动调整左右宽度"></div>
+
+          <section class="study-solver-right">
+            <!-- 编程模式面板 -->
+            <div id="study-right-coding" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+              <div style="padding:6px 10px;background:var(--bg-panel);border-bottom:1px solid var(--border-line);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <select id="study-lang-select" class="study-select" style="padding:3px 7px;font-size:11px;">
+                    <option value="cpp17">C++17 (g++)</option>
+                    <option value="c11">C11 (gcc)</option>
+                  </select>
+                  <button class="study-btn sm" id="study-wrap-btn" onclick="toggleStudyWrap()">换行: 开</button>
+                  <button class="study-btn sm" onclick="resetStudyCode()">重置代码</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="study-func-hint" class="study-pill blue hidden">核心函数自动挂载驱动</span>
+                  <span id="study-last-verdict" class="study-pill">待提交</span>
+                </div>
+              </div>
+              <div class="ds-ide-wrap" style="flex:1;min-height:180px;">
+                <div id="study-ide-gutter" class="ds-ide-gutter mono">1</div>
+                <div class="ds-ide-stage">
+                  <pre id="study-ide-hl" class="ds-ide-hl mono wrapped" aria-hidden="true"></pre>
+                  <textarea id="study-ide-editor" class="ds-ide-editor mono wrapped" spellcheck="false"
+                    oninput="onStudyEditorInput()" onscroll="syncStudyEditorScroll()" onkeydown="onStudyEditorKeydown(event)"></textarea>
+                </div>
+              </div>
+              <div style="padding:6px 10px;background:var(--bg-panel);border-top:1px solid var(--border-line);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button class="study-btn blue" onclick="submitStudyCoding(false)">▶ 运行样例</button>
+                  <button class="study-btn emerald" onclick="submitStudyCoding(true)">✓ 提交评测</button>
+                </div>
+                <input id="study-custom-stdin" class="study-input mono" style="width:210px;padding:4px 8px;font-size:11px;" placeholder="自定义 stdin..." />
+              </div>
+              <div id="study-matrix-wrap" class="study-matrix-wrap">
+                <div id="study-matrix-grid" class="study-matrix-grid">
+                  <span class="study-muted">提交评测后显示各测试点本地评测矩阵（AC / WA / TLE / CE / RE）。</span>
+                </div>
+                <div id="study-case-detail" class="mono selectable-text" style="font-size:11px;color:var(--text-secondary);"></div>
+              </div>
+            </div>
+
+            <!-- 选择题面板 -->
+            <div id="study-right-choice" class="hidden" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:12.5px;font-weight:700;">请选择唯一正确答案：</div>
+              <div id="study-choice-options" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="study-btn emerald" onclick="submitStudyChoice()">✓ 提交答案</button>
+                <span id="study-choice-feedback" class="study-muted"></span>
+              </div>
+              <div id="study-choice-analysis" class="study-card hidden" style="box-shadow:none;"></div>
+            </div>
+
+            <!-- 简答大题面板 -->
+            <div id="study-right-short" class="hidden" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:12.5px;font-weight:700;">书写你的算法思路、伪代码或复杂度分析：</div>
+              <textarea id="study-short-editor" class="study-textarea selectable-text" style="min-height:170px;resize:vertical;" placeholder="分步列出数据结构设计、核心流程与时间/空间复杂度..."></textarea>
+              <div class="study-card" style="box-shadow:none;padding:10px 12px;">
+                <div style="font-size:11.5px;font-weight:700;margin-bottom:6px;">采分点自查清单</div>
+                <div id="study-rubric-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="study-btn danger" onclick="submitStudyShort('review')">未掌握，明天再看</button>
+                <button class="study-btn emerald" onclick="submitStudyShort('ok')">已掌握，推进复习</button>
+                <span id="study-short-feedback" class="study-muted"></span>
+              </div>
+            </div>
+
+            <!-- 可折叠复盘笔记抽屉 -->
+            <div class="study-note-drawer">
+              <div class="study-note-toggle" onclick="toggleStudyNoteDrawer()">
+                <span>📝 结构化复盘笔记（错因标签 · 思路总结 · 易错点 · 一键归档知识库）</span>
+                <span id="study-note-arrow">▲ 展开</span>
+              </div>
+              <div id="study-note-body" class="study-note-body hidden">
+                <div style="display:flex;flex-wrap:wrap;gap:5px;" id="study-mistake-tags"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <textarea id="study-note-summary" class="study-textarea selectable-text" style="min-height:60px;" placeholder="思路总结（一句话抓住核心不变量）..."></textarea>
+                  <textarea id="study-note-pitfall" class="study-textarea selectable-text" style="min-height:60px;" placeholder="易错点 / 踩坑记录..."></textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:7px;">
+                  <button class="study-btn sm" onclick="saveStudyNote(false)">保存笔记</button>
+                  <button class="study-btn sm primary" onclick="saveStudyNote(true)">保存并同步至知识库</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 子视图 4：模板盲写 -->
+      <div id="study-pane-templates" class="study-subview hidden">
+        <div class="study-scroll">
+          <div class="study-card-head" style="margin-bottom:0;">
+            <div>
+              <h3 class="study-card-title" style="font-size:15px;">高频模板盲写训练室</h3>
+              <p class="section-sub">点击「开始盲写」将清空参考实现并隐藏提示，独立敲通后直接进入本地多测点校验。</p>
+            </div>
+            <button class="study-btn" onclick="loadStudyTemplates()">刷新模板</button>
+          </div>
+          <div id="study-templates-grid" class="study-tpl-grid"></div>
+        </div>
+      </div>
+
+      <!-- 子视图 5：限时模拟 -->
+      <div id="study-pane-mock" class="study-subview hidden">
+        <div class="study-scroll" id="study-mock-config">
+          <div class="study-card" style="max-width:680px;">
+            <h3 class="study-card-title" style="font-size:15px;margin-bottom:10px;">限时模拟组卷</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+              <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                抽题书籍
+                <select id="study-mock-book" class="study-select"></select>
+              </label>
+              <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                模拟时长（分钟）
+                <input id="study-mock-dur" class="study-input" type="number" min="5" max="180" value="45" />
+              </label>
+              <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                选择题数量
+                <input id="study-mock-cho" class="study-input" type="number" min="0" max="20" value="4" />
+              </label>
+              <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                编程 / 算法题数量
+                <input id="study-mock-cod" class="study-input" type="number" min="0" max="10" value="2" />
+              </label>
+            </div>
+            <button class="study-btn primary" onclick="startStudyMockExam()">立即生成试卷并开始计时</button>
+          </div>
+        </div>
+        <div class="study-scroll hidden" id="study-mock-active">
+          <div class="study-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <strong id="study-mock-title">全真限时模拟训练</strong>
+              <span id="study-mock-clock" class="study-pill warn mono">45:00</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="study-mock-pills"></div>
+            <button class="study-btn emerald" onclick="finishStudyMockExam()">交卷并生成报告</button>
+          </div>
+          <div id="study-mock-report" class="study-card hidden"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 导入书籍 / PDF 预览审核弹窗 -->
+    <div id="study-import-modal" class="study-modal-mask hidden">
+      <div class="study-modal">
+        <div class="study-modal-head">
+          <strong>导入书籍 / 题库（PDF / JSON / Markdown）</strong>
+          <button class="study-btn sm" onclick="closeStudyImportModal()">✕</button>
+        </div>
+        <div class="study-modal-body">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="study-imp-path" class="study-input" style="flex:1;min-width:220px;" placeholder="选择或输入本地 PDF / JSON / MD 文件绝对路径..." />
+            <button class="study-btn" onclick="pickStudyImportFile()">浏览文件</button>
+            <input id="study-imp-pstart" class="study-input" style="width:74px;" type="number" min="1" value="1" title="起始页" placeholder="起始页" />
+            <input id="study-imp-pend" class="study-input" style="width:74px;" type="number" min="0" value="40" title="结束页 (0=全书)" placeholder="结束页" />
+            <button class="study-btn primary" onclick="previewStudyImport()">解析预览</button>
+          </div>
+          <div id="study-imp-status" class="study-muted">支持 PyMuPDF 高精度字体/目录解析（内置 C++ 流解析回退），导入前可自由增删改章节与题型。</div>
+          <div id="study-imp-preview" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <div class="study-modal-foot">
+          <button class="study-btn" onclick="closeStudyImportModal()">取消</button>
+          <button class="study-btn emerald" id="study-imp-confirm-btn" onclick="confirmStudyImport()" disabled>确认入库</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 导出错题手册弹窗 -->
+    <div id="study-export-modal" class="study-modal-mask hidden">
+      <div class="study-modal" style="width:min(520px,95vw);">
+        <div class="study-modal-head">
+          <strong>导出错题与复盘手册</strong>
+          <button class="study-btn sm" onclick="closeStudyExportModal()">✕</button>
+        </div>
+        <div class="study-modal-body">
+          <label style="font-size:12px;display:flex;flex-direction:column;gap:4px;">
+            书籍范围
+            <select id="study-exp-book" class="study-select"></select>
+          </label>
+          <label style="font-size:12px;display:flex;flex-direction:column;gap:4px;">
+            按错因标签筛选（留空则全部）
+            <input id="study-exp-tag" class="study-input" placeholder="例如：边界特判 / 指针断链" />
+          </label>
+          <label style="font-size:12px;display:flex;flex-direction:column;gap:4px;">
+            导出格式
+            <select id="study-exp-fmt" class="study-select">
+              <option value="md">Markdown (.md)</option>
+              <option value="docx">Word 文档 (.docx)</option>
+              <option value="pdf">A4 PDF (.pdf)</option>
+            </select>
+          </label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;">
+            <input id="study-exp-dialog" type="checkbox" /> 弹出另存为窗口选择路径（不勾选则存入知识库「考研错题本/」）
+          </label>
+          <div id="study-exp-result" class="study-muted"></div>
+        </div>
+        <div class="study-modal-foot">
+          <button class="study-btn" onclick="closeStudyExportModal()">关闭</button>
+          <button class="study-btn primary" onclick="runStudyExport()">立即导出</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
          TAB 3：工具中心 (精简预留界面)
          ==================================================================== -->
     <main id="view-tools" class="hidden split-workspace">
@@ -2400,7 +3137,7 @@ function applyTheme(theme, persist = true) {
 
 function switchTab(tab, persist = true) {
   appState.active_tab = tab;
-  ['english', 'knowledge', 'ds', 'tools'].forEach(t => {
+  ['english', 'knowledge', 'ds', 'study', 'tools'].forEach(t => {
     const view = document.getElementById('view-' + t);
     const nav = document.getElementById('nav-' + t);
     if (!view || !nav) return;
@@ -2423,6 +3160,9 @@ function switchTab(tab, persist = true) {
   }
   if (tab === 'ds' && typeof ensureDsLoaded === 'function') {
     ensureDsLoaded();
+  }
+  if (tab === 'study' && typeof ensureStudyLoaded === 'function') {
+    ensureStudyLoaded();
   }
 }
 
@@ -8450,7 +9190,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       recordVaultTreeSnapshot(st.tree);
       const params = new URLSearchParams(window.location.search);
       const qTab = params.get('tab');
-      const initTab = (qTab && ['english', 'knowledge', 'ds', 'tools'].includes(qTab))
+      const initTab = (qTab && ['english', 'knowledge', 'ds', 'study', 'tools'].includes(qTab))
         ? qTab : (st.active_tab || 'english');
       applyTheme(st.theme || 'white', false);
       switchTab(initTab, false);
@@ -8464,6 +9204,13 @@ window.addEventListener('DOMContentLoaded', async () => {
         await ensureDsLoaded();
         const qLes = params.get('lesson');
         if (qLes) await selectDsLesson(qLes);
+      }
+      if (initTab === 'study') {
+        await ensureStudyLoaded();
+        const qSub = params.get('sub');
+        if (qSub && ['dashboard', 'bank', 'solver', 'templates', 'mock'].includes(qSub)) switchStudySub(qSub);
+        const qProb = params.get('problem');
+        if (qProb) await openStudyProblem(qProb);
       }
       await runWordQuery('', 1);
       await autoOpenFirstDoc();
@@ -8490,6 +9237,1136 @@ window.addEventListener('DOMContentLoaded', async () => {
       .catch(() => {});
   }, 1500);
 });
+
+// ============================================================================
+// 考研刷题与每日备考闭环 (Study Workbench)
+// ============================================================================
+const STUDY_MISTAKE_TAGS = ['边界特判', '指针断链', '复杂度超限', '审题遗漏', '语法细节', '概念混淆', '数组越界', '递归终止'];
+const STUDY_PRESET_MAP = {
+  foundation: { n: 3, r: 2, c: 5 },
+  intensive: { n: 6, r: 4, c: 8 },
+  sprint: { n: 4, r: 6, c: 12 }
+};
+
+let studyLoaded = false;
+let studyDash = null;
+let studyBooks = [];
+let studyBankBookId = '';
+let studyBankChapId = '';
+let studyBankProblems = [];
+let studyActiveProblem = null;
+let studyLeftTab = 'desc';
+let studyNoteTags = [];
+let studySelectedChoice = '';
+let studyHintsUnlocked = 0;
+let studySolutionUnlocked = false;
+let studyBlindMode = false;
+let studyWrapped = true;
+let studyEditMode = false;
+let studyTimerSec = 0;
+let studyTimerPaused = false;
+let studyTimerHandle = null;
+let studyLastCases = [];
+let studySelectedCaseIdx = 0;
+let studyImportDraft = null;
+let studyMockExam = null;
+let studyMockRemainSec = 0;
+let studyMockTimer = null;
+let studyMockResults = {};
+let studyPresetCurrent = 'intensive';
+
+function studyEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function studyFormatMd(md) {
+  if (!md) return '';
+  let out = studyEsc(md);
+  out = out.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => `<pre><code>${code}</code></pre>`);
+  out = out.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/\n/g, '<br>');
+  return out;
+}
+
+async function ensureStudyLoaded() {
+  if (!studyLoaded) {
+    initStudySplitter();
+    renderStudyMistakeTagChips();
+    studyLoaded = true;
+  }
+  await loadStudyDashboard();
+}
+
+function switchStudySub(sub) {
+  ['dashboard', 'bank', 'solver', 'templates', 'mock'].forEach(k => {
+    const p = document.getElementById('study-pane-' + k);
+    const b = document.getElementById('study-subbtn-' + k);
+    if (p) p.classList.toggle('hidden', k !== sub);
+    if (b) b.classList.toggle('active', k === sub);
+  });
+  if (sub === 'dashboard') loadStudyDashboard();
+  if (sub === 'bank') loadStudyBank();
+  if (sub === 'templates') loadStudyTemplates();
+  if (sub === 'mock') populateStudyMockBooks();
+  if (sub === 'solver' && !studyActiveProblem) {
+    if (studyBankProblems.length > 0) openStudyProblem(studyBankProblems[0].id);
+    else if (studyDash && studyDash.new_queue && studyDash.new_queue.length > 0) openStudyProblem(studyDash.new_queue[0].id);
+  }
+}
+
+async function loadStudyDashboard() {
+  try {
+    const d = await api('/api/study/dashboard');
+    if (!d.ok) return;
+    studyDash = d;
+    studyBooks = d.books || [];
+    if (!studyBankBookId && studyBooks.length > 0) studyBankBookId = (d.plan && d.plan.active_book_id) || studyBooks[0].id;
+
+    const cp = document.getElementById('study-compiler-pill');
+    if (cp) {
+      cp.className = 'study-pill ' + (d.compiler_ready ? 'ok' : 'err');
+      cp.textContent = d.compiler_ready ? 'g++ 本地评测就绪' : '未检测到 g++';
+      cp.title = d.compiler_path || '';
+    }
+    const pp = document.getElementById('study-pymupdf-pill');
+    if (pp) {
+      pp.className = 'study-pill ' + (d.pymupdf_ready ? 'ok' : 'warn');
+      pp.textContent = d.pymupdf_ready ? 'PyMuPDF 高精度' : 'C++ 回退解析';
+    }
+
+    const tp = d.today_progress || {};
+    const pct = tp.percent || 0;
+    const circ = 238.76;
+    const fg = document.getElementById('study-ring-fg');
+    if (fg) fg.setAttribute('stroke-dashoffset', String(circ * (1 - pct / 100)));
+    document.getElementById('study-ring-pct').textContent = pct + '%';
+    document.getElementById('study-ring-frac').textContent = `${tp.total_done || 0}/${tp.total_target || 0}`;
+    document.getElementById('study-target-school').textContent = (d.plan && d.plan.target_school) || '目标院校 · 计算机考研';
+    document.getElementById('study-countdown-pill').textContent = `倒计时 ${d.countdown_days || 0} 天`;
+    document.getElementById('study-streak-days').textContent = String(d.streak_days || 0);
+    document.getElementById('study-focus-min').textContent = String(tp.focus_minutes || 0);
+
+    const st = d.stats || {};
+    document.getElementById('study-overall-done').textContent = `${st.done_problems || 0}/${st.total_problems || 0}`;
+    document.getElementById('study-stat-review').textContent = `待回炉 ${st.overdue_total || 0}`;
+    document.getElementById('study-stat-fav').textContent = `收藏 ${st.favorite_problems || 0}`;
+    document.getElementById('study-stat-notes').textContent = `复盘笔记 ${st.note_count || 0}`;
+    document.getElementById('study-stat-tpl').textContent = `模板 ${st.template_count || 0}`;
+
+    if (d.plan) {
+      studyPresetCurrent = d.plan.preset_mode || 'intensive';
+      ['foundation', 'intensive', 'sprint', 'custom'].forEach(m => {
+        const el = document.getElementById('study-preset-' + m);
+        if (el) el.classList.toggle('primary', m === studyPresetCurrent);
+      });
+      document.getElementById('study-plan-new').value = d.plan.daily_new_target;
+      document.getElementById('study-plan-rev').value = d.plan.daily_review_target;
+      document.getElementById('study-plan-cho').value = d.plan.daily_choice_target;
+      document.getElementById('study-plan-date').value = d.plan.exam_date || '';
+      document.getElementById('study-plan-school').value = d.plan.target_school || '';
+      const bsel = document.getElementById('study-plan-book');
+      if (bsel) {
+        bsel.innerHTML = studyBooks.map(b => `<option value="${studyEsc(b.id)}" ${b.id === d.plan.active_book_id ? 'selected' : ''}>${studyEsc(b.title)}</option>`).join('');
+      }
+    }
+
+    renderStudyQueue('study-q-review', d.review_queue || [], '今日暂无到期回炉错题，保持节奏！');
+    renderStudyQueue('study-q-new', d.new_queue || [], '当前书籍新题已全部推进完成。');
+    renderStudyQueue('study-q-choice', d.choice_queue || [], '选择题快刷已全部完成。');
+
+    const hm = document.getElementById('study-heatmap');
+    if (hm) {
+      hm.innerHTML = (d.heatmap || []).map(c =>
+        `<div class="study-hm-cell l${c.level || 0}" title="${studyEsc(c.date)} · 完成 ${c.count} 题 · 提交 ${c.submissions} 次 · ${c.minutes} 分钟"></div>`
+      ).join('');
+    }
+
+    const wc = document.getElementById('study-weak-chapters');
+    if (wc) {
+      wc.innerHTML = (d.weak_chapters || []).map(ch => `
+        <div style="cursor:pointer;" onclick="jumpStudyChapter('${studyEsc(ch.book_id)}','${studyEsc(ch.chapter_id)}')">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${studyEsc(ch.title)}</span>
+            <span class="study-muted">${ch.done}/${ch.total}${ch.wrong > 0 ? ` · <span style="color:#DC2626;">错${ch.wrong}</span>` : ''}</span>
+          </div>
+          <div class="study-pbar"><div style="width:${ch.accuracy_pct}%;background:${ch.wrong > 0 ? '#D97706' : 'var(--emerald)'};"></div></div>
+        </div>
+      `).join('') || '<span class="study-muted">暂无统计数据</span>';
+    }
+  } catch (e) {}
+}
+
+function renderStudyQueue(elId, items, emptyText) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (!items.length) {
+    el.innerHTML = `<div class="study-muted" style="padding:6px 2px;">${studyEsc(emptyText)}</div>`;
+    return;
+  }
+  el.innerHTML = items.map(p => `
+    <div class="study-queue-row" onclick="openStudyProblem('${studyEsc(p.id)}')">
+      <div style="min-width:0;display:flex;align-items:center;gap:7px;">
+        <span class="study-pill mono" style="font-size:10px;">${studyEsc(p.display_code)}</span>
+        <span style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${studyEsc(p.title)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+        <span class="study-pill" style="font-size:10px;">${studyEsc(p.kind_label)}</span>
+        <span class="study-pill ${p.status === 2 ? 'ok' : (p.status === 1 ? 'err' : '')}" style="font-size:10px;">${p.status === 2 ? '已过' : (p.status === 1 ? '待巩固' : '未做')}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function applyStudyPreset(mode) {
+  studyPresetCurrent = mode;
+  ['foundation', 'intensive', 'sprint', 'custom'].forEach(m => {
+    const el = document.getElementById('study-preset-' + m);
+    if (el) el.classList.toggle('primary', m === mode);
+  });
+  if (STUDY_PRESET_MAP[mode]) {
+    document.getElementById('study-plan-new').value = STUDY_PRESET_MAP[mode].n;
+    document.getElementById('study-plan-rev').value = STUDY_PRESET_MAP[mode].r;
+    document.getElementById('study-plan-cho').value = STUDY_PRESET_MAP[mode].c;
+  }
+}
+
+async function saveStudyPlan() {
+  const payload = {
+    preset_mode: studyPresetCurrent,
+    daily_new_target: parseInt(document.getElementById('study-plan-new').value || '6', 10),
+    daily_review_target: parseInt(document.getElementById('study-plan-rev').value || '4', 10),
+    daily_choice_target: parseInt(document.getElementById('study-plan-cho').value || '8', 10),
+    exam_date: document.getElementById('study-plan-date').value,
+    target_school: document.getElementById('study-plan-school').value,
+    active_book_id: document.getElementById('study-plan-book').value || studyBankBookId
+  };
+  await api('/api/study/plan', { method: 'POST', body: JSON.stringify(payload) });
+  showToast('已更新每日备考计划');
+  loadStudyDashboard();
+}
+
+function jumpToNextStudyTask() {
+  if (!studyDash) { switchStudySub('bank'); return; }
+  const first = (studyDash.review_queue || [])[0] || (studyDash.new_queue || [])[0] || (studyDash.choice_queue || [])[0];
+  if (first) openStudyProblem(first.id);
+  else switchStudySub('bank');
+}
+
+function jumpStudyChapter(bookId, chapId) {
+  studyBankBookId = bookId;
+  studyBankChapId = chapId;
+  switchStudySub('bank');
+}
+
+async function loadStudyBank() {
+  const d = await api('/api/study/books');
+  if (d.ok) studyBooks = d.books || [];
+  if (!studyBankBookId && studyBooks.length > 0) studyBankBookId = studyBooks[0].id;
+  renderStudyBooksSidebar();
+  await renderStudyBankProblems();
+}
+
+function renderStudyBooksSidebar() {
+  const bl = document.getElementById('study-books-list');
+  const cl = document.getElementById('study-chapters-list');
+  if (!bl || !cl) return;
+  bl.innerHTML = studyBooks.map(b => {
+    const pct = b.total_count > 0 ? Math.round(100 * b.done_count / b.total_count) : 0;
+    return `
+      <div class="study-book-item ${b.id === studyBankBookId ? 'active' : ''}" onclick="selectStudyBook('${studyEsc(b.id)}')">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${studyEsc(b.title)}</strong>
+          ${!b.is_builtin ? `<button class="study-btn sm danger" style="padding:1px 5px;font-size:10px;" onclick="event.stopPropagation();deleteStudyBook('${studyEsc(b.id)}')">删</button>` : ''}
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;" class="study-muted">
+          <span>${studyEsc(b.subject || '综合')}</span>
+          <span>${b.done_count}/${b.total_count} (${pct}%)</span>
+        </div>
+        <div class="study-pbar"><div style="width:${pct}%;"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  const cur = studyBooks.find(b => b.id === studyBankBookId);
+  const chaps = cur ? (cur.chapters || []) : [];
+  cl.innerHTML = `
+    <div class="study-chap-item ${studyBankChapId === '' ? 'active' : ''}" onclick="selectStudyChapter('')">
+      <div style="font-size:12px;font-weight:600;">全部章节</div>
+      <div class="study-muted">${cur ? `${cur.done_count}/${cur.total_count} 题已完成` : ''}</div>
+    </div>
+  ` + chaps.map(c => {
+    const pct = c.total_count > 0 ? Math.round(100 * c.done_count / c.total_count) : 0;
+    return `
+      <div class="study-chap-item ${studyBankChapId === c.id ? 'active' : ''}" onclick="selectStudyChapter('${studyEsc(c.id)}')">
+        <div style="display:flex;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:600;">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${studyEsc(c.title)}</span>
+          <span class="study-muted">${c.done_count}/${c.total_count}</span>
+        </div>
+        <div class="study-pbar"><div style="width:${pct}%;"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectStudyBook(bid) {
+  studyBankBookId = bid;
+  studyBankChapId = '';
+  renderStudyBooksSidebar();
+  renderStudyBankProblems();
+}
+
+function selectStudyChapter(cid) {
+  studyBankChapId = cid;
+  renderStudyBooksSidebar();
+  renderStudyBankProblems();
+}
+
+async function deleteStudyBook(bid) {
+  const res = await api('/api/study/book/delete', { method: 'POST', body: JSON.stringify({ book_id: bid }) });
+  if (!res.ok) { showToast(res.error || '删除失败'); return; }
+  showToast('已删除导入书籍');
+  if (studyBankBookId === bid) { studyBankBookId = ''; studyBankChapId = ''; }
+  loadStudyBank();
+}
+
+async function renderStudyBankProblems() {
+  const q = encodeURIComponent(document.getElementById('study-filter-q')?.value || '');
+  const kind = encodeURIComponent(document.getElementById('study-filter-kind')?.value || 'all');
+  const status = encodeURIComponent(document.getElementById('study-filter-status')?.value || '');
+  const diff = encodeURIComponent(document.getElementById('study-filter-diff')?.value || '0');
+  const d = await api(`/api/study/problems?book_id=${encodeURIComponent(studyBankBookId)}&chapter_id=${encodeURIComponent(studyBankChapId)}&kind=${kind}&status=${status}&difficulty=${diff}&q=${q}`);
+  studyBankProblems = d.problems || [];
+  const tbody = document.getElementById('study-bank-tbody');
+  if (!tbody) return;
+  if (!studyBankProblems.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">当前筛选条件下暂无题目</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = studyBankProblems.map(p => {
+    const stPill = p.status === 2 ? '<span class="study-pill ok">已通过</span>'
+      : (p.status === 1 ? '<span class="study-pill err">待巩固</span>' : '<span class="study-pill">未做</span>');
+    return `
+      <tr class="study-row" onclick="openStudyProblem('${studyEsc(p.id)}')">
+        <td class="mono" style="font-weight:700;font-size:11.5px;">${studyEsc(p.display_code)}</td>
+        <td>
+          <div style="font-weight:600;">${p.favorite ? '★ ' : ''}${studyEsc(p.title)} ${p.is_template ? '<span class="study-pill purple" style="font-size:9.5px;padding:1px 5px;">模板</span>' : ''}</div>
+          ${p.has_note ? '<span class="study-muted">含复盘笔记</span>' : ''}
+        </td>
+        <td class="study-muted">${studyEsc(p.chapter_title)}</td>
+        <td><span class="study-pill" style="font-size:10.5px;">${studyEsc(p.kind_label)}</span></td>
+        <td class="mono" style="font-size:11px;">L${p.difficulty}</td>
+        <td>${stPill}</td>
+        <td><button class="study-btn sm primary" onclick="event.stopPropagation();openStudyProblem('${studyEsc(p.id)}')">做题</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function openStudyProblem(problemId, opts = {}) {
+  const d = await api(`/api/study/problem?id=${encodeURIComponent(problemId)}`);
+  if (!d.ok) { showToast(d.error || '加载题目失败'); return; }
+  studyActiveProblem = d;
+  studyBlindMode = !!opts.blind;
+  studyHintsUnlocked = 0;
+  studySolutionUnlocked = false;
+  studyEditMode = false;
+  studySelectedChoice = '';
+  studyLeftTab = 'desc';
+  studyLastCases = [];
+  studySelectedCaseIdx = 0;
+  studyNoteTags = Array.isArray(d.note?.mistake_tags) ? [...d.note.mistake_tags] : [];
+
+  ['dashboard', 'bank', 'solver', 'templates', 'mock'].forEach(k => {
+    const p = document.getElementById('study-pane-' + k);
+    const b = document.getElementById('study-subbtn-' + k);
+    if (p) p.classList.toggle('hidden', k !== 'solver');
+    if (b) b.classList.toggle('active', k === 'solver');
+  });
+
+  startStudyTimer();
+  renderStudySolver();
+}
+
+function startStudyTimer() {
+  if (studyTimerHandle) clearInterval(studyTimerHandle);
+  studyTimerSec = 0;
+  studyTimerPaused = false;
+  document.getElementById('study-timer-btn').textContent = '⏸';
+  updateStudyTimerLabel();
+  studyTimerHandle = setInterval(() => {
+    if (!studyTimerPaused && appState.active_tab === 'study') {
+      studyTimerSec += 1;
+      updateStudyTimerLabel();
+    }
+  }, 1000);
+}
+
+function toggleStudyTimer() {
+  studyTimerPaused = !studyTimerPaused;
+  document.getElementById('study-timer-btn').textContent = studyTimerPaused ? '▶' : '⏸';
+}
+
+function updateStudyTimerLabel() {
+  const m = String(Math.floor(studyTimerSec / 60)).padStart(2, '0');
+  const s = String(studyTimerSec % 60).padStart(2, '0');
+  const el = document.getElementById('study-timer-display');
+  if (el) el.textContent = `${m}:${s}`;
+}
+
+function renderStudySolver() {
+  const p = studyActiveProblem;
+  if (!p) return;
+  document.getElementById('study-sv-breadcrumb').textContent = `${p.book_title} / ${p.chapter_title} / ${p.display_code} ${p.title}`;
+  const b = document.getElementById('study-sv-badge');
+  b.className = 'study-pill ' + (p.status === 2 ? 'ok' : (p.status === 1 ? 'err' : ''));
+  b.textContent = p.status === 2 ? `已通过 · 阶段${p.review_stage}/4` : (p.status === 1 ? '待巩固' : '未完成');
+  document.getElementById('study-blind-badge').classList.toggle('hidden', !studyBlindMode);
+  document.getElementById('study-fav-btn').textContent = p.note?.favorite ? '★ 已收藏' : '☆ 收藏';
+  document.getElementById('study-tpl-btn').textContent = p.note?.saved_template || p.is_template ? '✓ 模板题' : '设为模板';
+
+  // Notes
+  renderStudyMistakeTagChips();
+  document.getElementById('study-note-summary').value = p.note?.summary_md || '';
+  document.getElementById('study-note-pitfall').value = p.note?.pitfall_md || '';
+
+  // Left tabs
+  ['desc', 'hints', 'sol', 'subs'].forEach(k => {
+    const el = document.getElementById('study-ltab-' + k);
+    if (el) el.classList.toggle('active', k === studyLeftTab);
+  });
+  renderStudyLeftPane();
+
+  // Adaptive right pane
+  const isCoding = (p.kind === 'coding_full' || p.kind === 'coding_func');
+  document.getElementById('study-right-coding').classList.toggle('hidden', !isCoding);
+  document.getElementById('study-right-choice').classList.toggle('hidden', p.kind !== 'choice');
+  document.getElementById('study-right-short').classList.toggle('hidden', p.kind !== 'short_answer');
+
+  if (isCoding) {
+    document.getElementById('study-func-hint').classList.toggle('hidden', p.kind !== 'coding_func');
+    let initCode = '';
+    if (studyBlindMode) {
+      initCode = p.kind === 'coding_func'
+        ? '// 盲写模式：请从零实现核心函数\n'
+        : '#include <iostream>\nusing namespace std;\n\nint main() {\n    // 盲写模式：从零写出完整解答\n    return 0;\n}\n';
+    } else {
+      initCode = (p.note && p.note.draft_code) ? p.note.draft_code : (p.starter_code || '');
+    }
+    const ed = document.getElementById('study-ide-editor');
+    ed.value = initCode;
+    document.getElementById('study-custom-stdin').value = p.sample_input || '';
+    document.getElementById('study-last-verdict').className = 'study-pill';
+    document.getElementById('study-last-verdict').textContent = '待提交';
+    document.getElementById('study-matrix-grid').innerHTML = '<span class="study-muted">提交评测后显示各测试点本地评测矩阵（AC / WA / TLE / CE / RE）。</span>';
+    document.getElementById('study-case-detail').textContent = '';
+    onStudyEditorInput();
+  } else if (p.kind === 'choice') {
+    const opts = p.choices || [];
+    document.getElementById('study-choice-options').innerHTML = opts.map(o => `
+      <div class="study-choice-card ${studySelectedChoice === o.key ? 'selected' : ''}" data-key="${studyEsc(o.key)}" onclick="pickStudyChoice('${studyEsc(o.key)}')">
+        <div class="study-choice-key">${studyEsc(o.key)}</div>
+        <div style="font-size:13px;line-height:1.5;">${studyEsc(o.text)}</div>
+      </div>
+    `).join('');
+    document.getElementById('study-choice-feedback').textContent = '';
+    document.getElementById('study-choice-analysis').classList.add('hidden');
+  } else {
+    document.getElementById('study-short-editor').value = (p.note && p.note.draft_code) || '';
+    const rub = p.rubric || [];
+    document.getElementById('study-rubric-list').innerHTML = rub.map((r, i) => `
+      <label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;cursor:pointer;">
+        <input type="checkbox" style="margin-top:2px;" /> <span>${studyEsc(r)}</span>
+      </label>
+    `).join('') || '<span class="study-muted">暂无预设采分点，可对照「原书解析与代码」自评。</span>';
+    document.getElementById('study-short-feedback').textContent = '';
+  }
+}
+
+function switchStudyLeftTab(tab) {
+  studyLeftTab = tab;
+  ['desc', 'hints', 'sol', 'subs'].forEach(k => {
+    const el = document.getElementById('study-ltab-' + k);
+    if (el) el.classList.toggle('active', k === tab);
+  });
+  renderStudyLeftPane();
+}
+
+function renderStudyLeftPane() {
+  const p = studyActiveProblem;
+  const box = document.getElementById('study-left-content');
+  if (!p || !box) return;
+
+  if (studyLeftTab === 'desc') {
+    if (studyEditMode) {
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>编辑题目信息</strong>
+          <button class="study-btn sm" onclick="studyEditMode=false;renderStudyLeftPane();">取消</button>
+        </div>
+        <label style="font-size:11px;">标题<input id="study-ed-title" class="study-input" style="width:100%;" value="${studyEsc(p.title)}" /></label>
+        <label style="font-size:11px;">题干描述<textarea id="study-ed-stmt" class="study-textarea" style="width:100%;min-height:110px;">${studyEsc(p.statement_md)}</textarea></label>
+        <label style="font-size:11px;">样例输入<textarea id="study-ed-sin" class="study-textarea mono" style="width:100%;min-height:48px;">${studyEsc(p.sample_input)}</textarea></label>
+        <label style="font-size:11px;">样例输出<textarea id="study-ed-sout" class="study-textarea mono" style="width:100%;min-height:48px;">${studyEsc(p.sample_output)}</textarea></label>
+        <label style="font-size:11px;">解析 Markdown<textarea id="study-ed-ana" class="study-textarea" style="width:100%;min-height:70px;">${studyEsc(p.analysis_md)}</textarea></label>
+        <button class="study-btn primary" onclick="saveStudyProblemEdit()">保存修改</button>
+      `;
+      return;
+    }
+    const tags = (p.tags || []).map(t => `<span class="study-pill" style="font-size:10.5px;">${studyEsc(t)}</span>`).join('');
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <h3 style="margin:0;font-size:16px;font-weight:800;">${studyEsc(p.display_code)} ${studyEsc(p.title)}</h3>
+        <button class="study-btn sm" onclick="studyEditMode=true;renderStudyLeftPane();">编辑</button>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <span class="study-pill blue">${studyEsc(p.kind_label)}</span>
+        <span class="study-pill">难度 L${p.difficulty}</span>
+        ${p.source_page > 0 ? `<span class="study-pill">第 ${p.source_page} 页</span>` : ''}
+        ${tags}
+      </div>
+      <div class="study-stmt-box">${studyFormatMd(p.statement_md)}</div>
+      ${p.input_desc ? `<div class="study-stmt-box" style="font-size:12px;"><strong>输入说明：</strong>${studyFormatMd(p.input_desc)}</div>` : ''}
+      ${p.output_desc ? `<div class="study-stmt-box" style="font-size:12px;"><strong>输出说明：</strong>${studyFormatMd(p.output_desc)}</div>` : ''}
+      ${p.constraints_desc ? `<div class="study-stmt-box" style="font-size:12px;"><strong>数据范围：</strong>${studyFormatMd(p.constraints_desc)}</div>` : ''}
+      ${(p.sample_input || p.sample_output) ? `
+        <div class="study-card" style="box-shadow:none;padding:10px;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:11.5px;">样例输入 / 输出</strong>
+            <button class="study-btn sm" onclick="copyStudySample()">复制输入</button>
+          </div>
+          <div class="study-stmt-box" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <pre style="margin:0;">${studyEsc(p.sample_input)}</pre>
+            <pre style="margin:0;">${studyEsc(p.sample_output)}</pre>
+          </div>
+        </div>` : ''}
+    `;
+  } else if (studyLeftTab === 'hints') {
+    const hints = p.hints || [];
+    if (!hints.length) { box.innerHTML = '<div class="study-muted">本题暂无分步提示。</div>'; return; }
+    box.innerHTML = `
+      <div class="study-pill warn" style="align-self:flex-start;">解锁提示将标记为辅助完成，系统会在明天轻柔提醒重做。</div>
+      ${hints.map((h, i) => {
+        if (i < studyHintsUnlocked) {
+          return `<div class="study-card" style="box-shadow:none;padding:10px;"><strong>提示 ${i + 1}：</strong><div style="margin-top:4px;font-size:12.5px;">${studyEsc(h)}</div></div>`;
+        }
+        return `<button class="study-btn" onclick="unlockStudyHint(${i + 1})">🔓 解锁第 ${i + 1} 级提示</button>`;
+      }).join('')}
+    `;
+  } else if (studyLeftTab === 'sol') {
+    if (!studySolutionUnlocked) {
+      box.innerHTML = `
+        <div class="study-card" style="box-shadow:none;text-align:center;padding:24px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:6px;">防剧透保护已开启</div>
+          <p class="study-muted" style="margin-bottom:12px;">${studyBlindMode ? '当前处于盲写模式，建议独立跑通所有测试点后再查看参考实现。' : '独立思考 3 分钟再对照解析，记忆效果提升最显著。'}</p>
+          <button class="study-btn primary" onclick="studySolutionUnlocked=true;renderStudyLeftPane();">我已思考完毕，查看解析与参考代码</button>
+        </div>
+      `;
+      return;
+    }
+    const userCode = document.getElementById('study-ide-editor')?.value || '';
+    const solCode = p.solution_code || '';
+    box.innerHTML = `
+      ${p.analysis_md ? `<div class="study-card" style="box-shadow:none;padding:10px 12px;"><strong>核心思路与复杂度解析</strong><div class="study-stmt-box" style="margin-top:6px;">${studyFormatMd(p.analysis_md)}</div></div>` : ''}
+      ${solCode ? `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <strong style="font-size:12px;">左右行级对比（左侧：你的代码 / 右侧：参考实现）</strong>
+            <button class="study-btn sm" onclick="loadStudySolutionIntoEditor()">填入编辑器</button>
+          </div>
+          ${renderStudySideDiff(userCode, solCode)}
+        </div>` : ''}
+    `;
+  } else {
+    const subs = p.submissions || [];
+    if (!subs.length) { box.innerHTML = '<div class="study-muted">暂无提交记录。</div>'; return; }
+    box.innerHTML = subs.map(s => `
+      <div class="study-queue-row" onclick="restoreStudySubCode(${s.id})">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="study-pill ${s.status === 'AC' || s.status === 'SELF_OK' ? 'ok' : (s.status === 'TLE' ? 'warn' : (s.status === 'CE' ? 'purple' : 'err'))}">${studyEsc(s.status)}</span>
+          <span class="mono" style="font-size:11px;">${s.passed_cnt}/${s.total_cnt}</span>
+          <span class="study-muted">${Math.round(s.time_ms || 0)}ms · ${studyEsc(s.language)}</span>
+        </div>
+        <span class="study-muted mono" style="font-size:10.5px;">${studyEsc(s.created_at)}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function renderStudySideDiff(leftStr, rightStr) {
+  const la = String(leftStr || '').split('\n');
+  const ra = String(rightStr || '').split('\n');
+  const n = Math.max(la.length, ra.length);
+  let lhtml = '', rhtml = '';
+  for (let i = 0; i < n; ++i) {
+    const lv = la[i] !== undefined ? la[i] : '';
+    const rv = ra[i] !== undefined ? ra[i] : '';
+    const same = (lv.trim() === rv.trim());
+    lhtml += `<div class="study-diff-line ${same ? 'diff-eq' : 'diff-rem'}">${String(i + 1).padStart(2, ' ')}  ${studyEsc(lv)}</div>`;
+    rhtml += `<div class="study-diff-line ${same ? 'diff-eq' : 'diff-add'}">${String(i + 1).padStart(2, ' ')}  ${studyEsc(rv)}</div>`;
+  }
+  return `<div class="study-diff-grid"><div class="study-diff-col">${lhtml}</div><div class="study-diff-col">${rhtml}</div></div>`;
+}
+
+async function unlockStudyHint(n) {
+  studyHintsUnlocked = Math.max(studyHintsUnlocked, n);
+  if (studyActiveProblem) {
+    await api('/api/study/note', {
+      method: 'POST',
+      body: JSON.stringify({
+        problem_id: studyActiveProblem.id,
+        mistake_tags: studyNoteTags,
+        summary_md: document.getElementById('study-note-summary').value,
+        pitfall_md: document.getElementById('study-note-pitfall').value,
+        favorite: !!(studyActiveProblem.note && studyActiveProblem.note.favorite),
+        saved_template: !!(studyActiveProblem.note && studyActiveProblem.note.saved_template),
+        used_hint: true
+      })
+    }).catch(() => {});
+  }
+  renderStudyLeftPane();
+}
+
+function loadStudySolutionIntoEditor() {
+  if (!studyActiveProblem || !studyActiveProblem.solution_code) return;
+  document.getElementById('study-ide-editor').value = studyActiveProblem.solution_code;
+  onStudyEditorInput();
+  showToast('已填入参考实现');
+}
+
+function copyStudySample() {
+  if (!studyActiveProblem) return;
+  const txt = studyActiveProblem.sample_input || '';
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+  showToast('已复制样例输入');
+}
+
+function restoreStudySubCode(subId) {
+  const s = (studyActiveProblem?.submissions || []).find(x => x.id === subId);
+  if (!s || !s.code) return;
+  if (studyActiveProblem.kind === 'coding_full' || studyActiveProblem.kind === 'coding_func') {
+    document.getElementById('study-ide-editor').value = s.code;
+    onStudyEditorInput();
+    showToast('已恢复该次提交代码');
+  }
+}
+
+async function saveStudyProblemEdit() {
+  if (!studyActiveProblem) return;
+  const payload = {
+    id: studyActiveProblem.id,
+    title: document.getElementById('study-ed-title').value,
+    statement_md: document.getElementById('study-ed-stmt').value,
+    sample_input: document.getElementById('study-ed-sin').value,
+    sample_output: document.getElementById('study-ed-sout').value,
+    analysis_md: document.getElementById('study-ed-ana').value
+  };
+  const d = await api('/api/study/problem', { method: 'POST', body: JSON.stringify(payload) });
+  if (d.ok) {
+    studyActiveProblem = d;
+    studyEditMode = false;
+    renderStudySolver();
+    showToast('题目信息已更新');
+  }
+}
+
+async function openStudyNewProblem() {
+  const payload = {
+    book_id: studyBankBookId,
+    chapter_id: studyBankChapId,
+    title: '新自定义练习题',
+    kind: 'coding_full',
+    difficulty: 2,
+    statement_md: '在此点击「编辑」补充完整题面、样例与解析。',
+    starter_code: '#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}\n'
+  };
+  const d = await api('/api/study/problem', { method: 'POST', body: JSON.stringify(payload) });
+  if (d.ok) {
+    studyActiveProblem = d;
+    studyEditMode = true;
+    switchStudySub('solver');
+    renderStudySolver();
+  }
+}
+
+function onStudyEditorInput() {
+  const ed = document.getElementById('study-ide-editor');
+  const hl = document.getElementById('study-ide-hl');
+  const gt = document.getElementById('study-ide-gutter');
+  if (!ed || !hl || !gt) return;
+  const code = ed.value;
+  hl.innerHTML = formatCppHighlightOverlay(code);
+  const lineCnt = code.split('\n').length;
+  let nums = '';
+  for (let i = 1; i <= lineCnt; ++i) nums += i + '\n';
+  gt.textContent = nums;
+  syncStudyEditorScroll();
+}
+
+function syncStudyEditorScroll() {
+  const ed = document.getElementById('study-ide-editor');
+  const hl = document.getElementById('study-ide-hl');
+  const gt = document.getElementById('study-ide-gutter');
+  if (!ed || !hl || !gt) return;
+  hl.scrollTop = ed.scrollTop;
+  hl.scrollLeft = ed.scrollLeft;
+  gt.scrollTop = ed.scrollTop;
+}
+
+function onStudyEditorKeydown(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ed = e.target;
+    const s = ed.selectionStart, t = ed.selectionEnd;
+    ed.value = ed.value.substring(0, s) + '    ' + ed.value.substring(t);
+    ed.selectionStart = ed.selectionEnd = s + 4;
+    onStudyEditorInput();
+  } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    submitStudyCoding(true);
+  }
+}
+
+function toggleStudyWrap() {
+  studyWrapped = !studyWrapped;
+  document.getElementById('study-ide-hl').classList.toggle('wrapped', studyWrapped);
+  document.getElementById('study-ide-editor').classList.toggle('wrapped', studyWrapped);
+  document.getElementById('study-wrap-btn').textContent = '换行: ' + (studyWrapped ? '开' : '关');
+}
+
+function resetStudyCode() {
+  if (!studyActiveProblem) return;
+  document.getElementById('study-ide-editor').value = studyActiveProblem.starter_code || '';
+  onStudyEditorInput();
+}
+
+async function submitStudyCoding(runTests) {
+  if (!studyActiveProblem) return;
+  const code = document.getElementById('study-ide-editor').value;
+  const lang = document.getElementById('study-lang-select').value;
+  const stdin = document.getElementById('study-custom-stdin').value;
+  const lv = document.getElementById('study-last-verdict');
+  lv.className = 'study-pill warn';
+  lv.textContent = runTests ? '评测中...' : '运行中...';
+
+  const res = await api('/api/study/submit', {
+    method: 'POST',
+    body: JSON.stringify({
+      problem_id: studyActiveProblem.id,
+      language: lang,
+      code,
+      custom_input: stdin,
+      run_tests: runTests,
+      used_hint: studyHintsUnlocked > 0,
+      elapsed_sec: studyTimerSec
+    })
+  });
+
+  const st = res.status || 'ERR';
+  lv.className = 'study-pill ' + (st === 'AC' || st === 'RAN' ? 'ok' : (st === 'TLE' ? 'warn' : (st === 'CE' ? 'purple' : 'err')));
+  lv.textContent = runTests ? `${st} (${res.passed_count || 0}/${res.total_count || 0})` : `${st} (${Math.round(res.max_time_ms || 0)}ms)`;
+
+  const grid = document.getElementById('study-matrix-grid');
+  const det = document.getElementById('study-case-detail');
+  if (!res.compiled) {
+    grid.innerHTML = `<div class="study-case-tile CE selected"><span class="study-case-code">CE</span><span class="study-case-meta">编译错误</span></div>`;
+    det.innerHTML = `<pre style="margin:0;white-space:pre-wrap;color:#DC2626;">${studyEsc(res.stderr || '编译失败')}</pre>`;
+  } else if (!runTests) {
+    grid.innerHTML = `<div class="study-case-tile ${st === 'RAN' ? 'AC' : st} selected"><span class="study-case-code">${studyEsc(st)}</span><span class="study-case-meta">${Math.round(res.max_time_ms || 0)}ms</span></div>`;
+    det.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div><strong>标准输出：</strong><pre style="margin:3px 0;white-space:pre-wrap;">${studyEsc(res.stdout || '(空)')}</pre></div><div><strong>标准错误：</strong><pre style="margin:3px 0;white-space:pre-wrap;color:#DC2626;">${studyEsc(res.stderr || '(无)')}</pre></div></div>`;
+  } else {
+    studyLastCases = res.case_results || [];
+    studySelectedCaseIdx = Math.max(0, studyLastCases.findIndex(c => c.status !== 'AC'));
+    renderStudyMatrix();
+  }
+
+  if (runTests && studyMockExam) {
+    studyMockResults[studyActiveProblem.id] = { status: st, passed: st === 'AC', time_sec: studyTimerSec };
+    renderStudyMockPills();
+  }
+  const detail = await api(`/api/study/problem?id=${encodeURIComponent(studyActiveProblem.id)}`);
+  if (detail.ok) {
+    studyActiveProblem = detail;
+    if (studyLeftTab === 'subs') renderStudyLeftPane();
+    const b = document.getElementById('study-sv-badge');
+    b.className = 'study-pill ' + (detail.status === 2 ? 'ok' : (detail.status === 1 ? 'err' : ''));
+    b.textContent = detail.status === 2 ? `已通过 · 阶段${detail.review_stage}/4` : (detail.status === 1 ? '待巩固' : '未完成');
+  }
+}
+
+function renderStudyMatrix() {
+  const grid = document.getElementById('study-matrix-grid');
+  const det = document.getElementById('study-case-detail');
+  if (!studyLastCases.length) return;
+  grid.innerHTML = studyLastCases.map((c, i) => `
+    <div class="study-case-tile ${studyEsc(c.status)} ${i === studySelectedCaseIdx ? 'selected' : ''}" onclick="studySelectedCaseIdx=${i};renderStudyMatrix();">
+      <span class="study-case-code">#${i + 1} ${studyEsc(c.status)}</span>
+      <span class="study-case-meta">${Math.round(c.time_ms || 0)}ms</span>
+    </div>
+  `).join('');
+  const cur = studyLastCases[studySelectedCaseIdx] || studyLastCases[0];
+  det.innerHTML = `
+    <div style="padding:6px 8px;border-radius:7px;background:var(--bg-subtle);display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div><strong>输入</strong><pre style="margin:2px 0;white-space:pre-wrap;">${studyEsc(cur.input)}</pre></div>
+      <div><strong>期望输出</strong><pre style="margin:2px 0;white-space:pre-wrap;color:var(--emerald);">${studyEsc(cur.expected)}</pre></div>
+      <div><strong>实际输出</strong><pre style="margin:2px 0;white-space:pre-wrap;color:${cur.status === 'AC' ? 'var(--emerald)' : '#DC2626'};">${studyEsc(cur.actual)}</pre></div>
+    </div>
+  `;
+}
+
+function pickStudyChoice(key) {
+  studySelectedChoice = key;
+  document.querySelectorAll('#study-choice-options .study-choice-card').forEach(el => {
+    el.classList.toggle('selected', el.getAttribute('data-key') === key);
+  });
+}
+
+async function submitStudyChoice() {
+  if (!studyActiveProblem || !studySelectedChoice) { showToast('请先选择一个选项'); return; }
+  const res = await api('/api/study/submit', {
+    method: 'POST',
+    body: JSON.stringify({
+      problem_id: studyActiveProblem.id,
+      selected_choice: studySelectedChoice,
+      used_hint: studyHintsUnlocked > 0,
+      elapsed_sec: studyTimerSec
+    })
+  });
+  const fb = document.getElementById('study-choice-feedback');
+  fb.textContent = res.all_passed ? `✓ 回答正确！（答案 ${res.choice_answer}）` : `✗ 回答错误，正确答案：${res.choice_answer}`;
+  fb.style.color = res.all_passed ? 'var(--emerald)' : '#DC2626';
+  document.querySelectorAll('#study-choice-options .study-choice-card').forEach(el => {
+    const k = el.getAttribute('data-key');
+    el.classList.remove('selected', 'correct', 'wrong');
+    if (k === res.choice_answer) el.classList.add('correct');
+    else if (k === studySelectedChoice && !res.all_passed) el.classList.add('wrong');
+  });
+  const ana = document.getElementById('study-choice-analysis');
+  if (res.analysis_md) {
+    ana.classList.remove('hidden');
+    ana.innerHTML = `<strong>解析：</strong><div class="study-stmt-box" style="margin-top:4px;">${studyFormatMd(res.analysis_md)}</div>`;
+  }
+  if (studyMockExam) {
+    studyMockResults[studyActiveProblem.id] = { status: res.status, passed: res.all_passed, time_sec: studyTimerSec };
+    renderStudyMockPills();
+  }
+}
+
+async function submitStudyShort(rating) {
+  if (!studyActiveProblem) return;
+  const text = document.getElementById('study-short-editor').value;
+  const res = await api('/api/study/submit', {
+    method: 'POST',
+    body: JSON.stringify({
+      problem_id: studyActiveProblem.id,
+      code: text,
+      self_rating: rating,
+      used_hint: studyHintsUnlocked > 0,
+      elapsed_sec: studyTimerSec
+    })
+  });
+  const fb = document.getElementById('study-short-feedback');
+  fb.textContent = rating === 'ok' ? '已记录掌握并推进下次复习排期。' : '已加入待巩固队列，明天优先回炉。';
+  fb.style.color = rating === 'ok' ? 'var(--emerald)' : '#D97706';
+  if (studyMockExam) {
+    studyMockResults[studyActiveProblem.id] = { status: res.status, passed: rating === 'ok', time_sec: studyTimerSec };
+    renderStudyMockPills();
+  }
+}
+
+function toggleStudyNoteDrawer() {
+  const b = document.getElementById('study-note-body');
+  const a = document.getElementById('study-note-arrow');
+  const hidden = b.classList.toggle('hidden');
+  a.textContent = hidden ? '▲ 展开' : '▼ 收起';
+}
+
+function renderStudyMistakeTagChips() {
+  const el = document.getElementById('study-mistake-tags');
+  if (!el) return;
+  el.innerHTML = STUDY_MISTAKE_TAGS.map(t => `
+    <span class="study-tag-chip ${studyNoteTags.includes(t) ? 'active' : ''}" onclick="toggleStudyMistakeTag('${t}')">${t}</span>
+  `).join('');
+}
+
+function toggleStudyMistakeTag(tag) {
+  const idx = studyNoteTags.indexOf(tag);
+  if (idx >= 0) studyNoteTags.splice(idx, 1);
+  else studyNoteTags.push(tag);
+  renderStudyMistakeTagChips();
+}
+
+async function saveStudyNote(syncVault) {
+  if (!studyActiveProblem) return;
+  const res = await api('/api/study/note', {
+    method: 'POST',
+    body: JSON.stringify({
+      problem_id: studyActiveProblem.id,
+      mistake_tags: studyNoteTags,
+      summary_md: document.getElementById('study-note-summary').value,
+      pitfall_md: document.getElementById('study-note-pitfall').value,
+      favorite: !!(studyActiveProblem.note && studyActiveProblem.note.favorite),
+      saved_template: !!(studyActiveProblem.note && studyActiveProblem.note.saved_template),
+      draft_code: document.getElementById('study-ide-editor')?.value || '',
+      sync_to_vault: !!syncVault
+    })
+  });
+  if (res.ok) {
+    studyActiveProblem = res.detail || studyActiveProblem;
+    showToast(res.synced_path ? `已同步至知识库：${res.synced_path}` : '复盘笔记已保存');
+  }
+}
+
+async function toggleStudyFlag(field) {
+  if (!studyActiveProblem) return;
+  const fav = field === 'favorite' ? !(studyActiveProblem.note && studyActiveProblem.note.favorite) : !!(studyActiveProblem.note && studyActiveProblem.note.favorite);
+  const tpl = field === 'saved_template' ? !(studyActiveProblem.note && studyActiveProblem.note.saved_template) : !!(studyActiveProblem.note && studyActiveProblem.note.saved_template);
+  const res = await api('/api/study/note', {
+    method: 'POST',
+    body: JSON.stringify({
+      problem_id: studyActiveProblem.id,
+      mistake_tags: studyNoteTags,
+      summary_md: document.getElementById('study-note-summary').value,
+      pitfall_md: document.getElementById('study-note-pitfall').value,
+      favorite: fav,
+      saved_template: tpl
+    })
+  });
+  if (res.ok && res.detail) {
+    studyActiveProblem = res.detail;
+    document.getElementById('study-fav-btn').textContent = fav ? '★ 已收藏' : '☆ 收藏';
+    document.getElementById('study-tpl-btn').textContent = (tpl || studyActiveProblem.is_template) ? '✓ 模板题' : '设为模板';
+  }
+}
+
+function stepStudyProblem(delta) {
+  if (!studyActiveProblem || !studyBankProblems.length) return;
+  const idx = studyBankProblems.findIndex(p => p.id === studyActiveProblem.id);
+  if (idx < 0) return;
+  const next = studyBankProblems[(idx + delta + studyBankProblems.length) % studyBankProblems.length];
+  if (next) openStudyProblem(next.id);
+}
+
+function initStudySplitter() {
+  const sp = document.getElementById('study-solver-splitter');
+  const left = document.getElementById('study-solver-left');
+  const body = document.getElementById('study-solver-body');
+  if (!sp || !left || !body) return;
+  let dragging = false;
+  sp.addEventListener('mousedown', e => { dragging = true; e.preventDefault(); });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const rect = body.getBoundingClientRect();
+    const pct = Math.max(25, Math.min(72, ((e.clientX - rect.left) / rect.width) * 100));
+    left.style.width = pct + '%';
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+}
+
+async function loadStudyTemplates() {
+  const d = await api('/api/study/templates');
+  const grid = document.getElementById('study-templates-grid');
+  if (!grid) return;
+  const items = d.templates || [];
+  grid.innerHTML = items.map(t => `
+    <div class="study-card" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="study-pill mono">${studyEsc(t.display_code)}</span>
+        <span class="study-pill ${t.status === 2 ? 'ok' : ''}">${t.status === 2 ? '已通关' : '待盲写'}</span>
+      </div>
+      <div style="font-size:13.5px;font-weight:700;">${studyEsc(t.title)}</div>
+      <div class="study-muted">${studyEsc(t.chapter_title)}</div>
+      <div style="margin-top:auto;display:flex;gap:6px;">
+        <button class="study-btn primary sm" style="flex:1;justify-content:center;" onclick="openStudyProblem('${studyEsc(t.id)}',{blind:true})">开始盲写</button>
+        <button class="study-btn sm" onclick="openStudyProblem('${studyEsc(t.id)}')">普通练习</button>
+      </div>
+    </div>
+  `).join('') || '<div class="study-muted">暂无模板题，可在做题台点击「设为模板」收藏。</div>';
+}
+
+function populateStudyMockBooks() {
+  const sel = document.getElementById('study-mock-book');
+  if (!sel) return;
+  sel.innerHTML = `<option value="all">全部书籍混合抽题</option>` + studyBooks.map(b => `<option value="${studyEsc(b.id)}">${studyEsc(b.title)}</option>`).join('');
+}
+
+async function startStudyMockExam() {
+  const res = await api('/api/study/mock-exam', {
+    method: 'POST',
+    body: JSON.stringify({
+      book_id: document.getElementById('study-mock-book').value,
+      choice_count: parseInt(document.getElementById('study-mock-cho').value || '4', 10),
+      coding_count: parseInt(document.getElementById('study-mock-cod').value || '2', 10),
+      duration_minutes: parseInt(document.getElementById('study-mock-dur').value || '45', 10)
+    })
+  });
+  if (!res.ok || !(res.items || []).length) { showToast('当前范围题目不足，请调整组卷参数'); return; }
+  studyMockExam = res;
+  studyMockResults = {};
+  studyMockRemainSec = (res.duration_minutes || 45) * 60;
+  document.getElementById('study-mock-config').classList.add('hidden');
+  document.getElementById('study-mock-active').classList.remove('hidden');
+  document.getElementById('study-mock-report').classList.add('hidden');
+  document.getElementById('study-mock-badge').classList.remove('hidden');
+  renderStudyMockPills();
+
+  if (studyMockTimer) clearInterval(studyMockTimer);
+  studyMockTimer = setInterval(() => {
+    studyMockRemainSec = Math.max(0, studyMockRemainSec - 1);
+    const m = String(Math.floor(studyMockRemainSec / 60)).padStart(2, '0');
+    const s = String(studyMockRemainSec % 60).padStart(2, '0');
+    const txt = `${m}:${s}`;
+    document.getElementById('study-mock-clock').textContent = txt;
+    document.getElementById('study-mock-badge').textContent = '模拟倒计时 ' + txt;
+    if (studyMockRemainSec === 0) finishStudyMockExam();
+  }, 1000);
+  openStudyProblem(res.items[0].id);
+}
+
+function renderStudyMockPills() {
+  const el = document.getElementById('study-mock-pills');
+  if (!el || !studyMockExam) return;
+  el.innerHTML = (studyMockExam.items || []).map((it, idx) => {
+    const r = studyMockResults[it.id];
+    const cls = r ? (r.passed ? 'done' : 'miss') : '';
+    return `<button class="study-exam-pill ${cls}" title="${studyEsc(it.title)}" onclick="openStudyProblem('${studyEsc(it.id)}')">${idx + 1}</button>`;
+  }).join('');
+}
+
+function finishStudyMockExam() {
+  if (studyMockTimer) { clearInterval(studyMockTimer); studyMockTimer = null; }
+  document.getElementById('study-mock-badge').classList.add('hidden');
+  if (!studyMockExam) return;
+  let score = 0, total = studyMockExam.total_points || 0;
+  const rows = (studyMockExam.items || []).map((it, idx) => {
+    const r = studyMockResults[it.id];
+    if (r && r.passed) score += (it.points || 0);
+    const st = r ? r.status : '未答';
+    return `<div class="study-queue-row" onclick="openStudyProblem('${studyEsc(it.id)}')"><span>${idx + 1}. ${studyEsc(it.display_code)} ${studyEsc(it.title)}</span><span class="study-pill ${r && r.passed ? 'ok' : 'err'}">${st} · ${it.points}分</span></div>`;
+  }).join('');
+  const rep = document.getElementById('study-mock-report');
+  rep.classList.remove('hidden');
+  rep.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;">模拟成绩报告：${score} / ${total} 分</strong>
+      <button class="study-btn sm primary" onclick="document.getElementById('study-mock-active').classList.add('hidden');document.getElementById('study-mock-config').classList.remove('hidden');studyMockExam=null;">重新组卷</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;">${rows}</div>
+  `;
+  switchStudySub('mock');
+}
+
+function openStudyImportModal() {
+  document.getElementById('study-import-modal').classList.remove('hidden');
+}
+
+function closeStudyImportModal() {
+  document.getElementById('study-import-modal').classList.add('hidden');
+}
+
+async function pickStudyImportFile() {
+  const res = await api('/api/study/pick-file', { method: 'POST', body: '{}' });
+  if (res.ok && res.path) document.getElementById('study-imp-path').value = res.path;
+}
+
+async function previewStudyImport() {
+  const p = document.getElementById('study-imp-path').value.trim();
+  if (!p) { showToast('请先选择或填写文件路径'); return; }
+  const st = document.getElementById('study-imp-status');
+  st.textContent = '正在解析文件内容，请稍候...';
+  const res = await api('/api/study/import-preview', {
+    method: 'POST',
+    body: JSON.stringify({
+      path: p,
+      page_start: parseInt(document.getElementById('study-imp-pstart').value || '1', 10),
+      page_end: parseInt(document.getElementById('study-imp-pend').value || '0', 10)
+    })
+  });
+  if (!res.ok) { st.textContent = '解析失败：' + (res.error || '未知错误'); return; }
+  studyImportDraft = res;
+  st.textContent = `解析器：${res.parser || 'auto'} · 提取 ${(res.chapters || []).length} 章${res.is_scanned_pdf ? ' · ⚠ 疑似扫描版 PDF，文字较稀疏' : ''}`;
+  renderStudyImportPreview();
+  document.getElementById('study-imp-confirm-btn').disabled = false;
+}
+
+function renderStudyImportPreview() {
+  const el = document.getElementById('study-imp-preview');
+  if (!el || !studyImportDraft) return;
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
+      <input class="study-input" value="${studyEsc(studyImportDraft.title || '')}" onchange="studyImportDraft.title=this.value" placeholder="书籍名称" />
+      <input class="study-input" value="${studyEsc(studyImportDraft.subject || '')}" onchange="studyImportDraft.subject=this.value" placeholder="科目分类" />
+    </div>
+  ` + (studyImportDraft.chapters || []).map((c, ci) => `
+    <div class="study-card" style="box-shadow:none;padding:9px 11px;">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+        <input class="study-input" style="flex:1;font-weight:700;" value="${studyEsc(c.title)}" onchange="studyImportDraft.chapters[${ci}].title=this.value" />
+        <span class="study-muted">${(c.problems || []).length} 题</span>
+        <button class="study-btn sm danger" onclick="studyImportDraft.chapters.splice(${ci},1);renderStudyImportPreview();">删章</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        ${(c.problems || []).slice(0, 12).map((pr, pi) => `
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input class="study-input" style="flex:1;padding:3px 7px;font-size:11.5px;" value="${studyEsc(pr.title)}" onchange="studyImportDraft.chapters[${ci}].problems[${pi}].title=this.value" />
+            <select class="study-select" style="padding:3px 6px;font-size:11px;" onchange="studyImportDraft.chapters[${ci}].problems[${pi}].kind=this.value">
+              <option value="coding_full" ${pr.kind === 'coding_full' ? 'selected' : ''}>完整编程</option>
+              <option value="coding_func" ${pr.kind === 'coding_func' ? 'selected' : ''}>核心函数</option>
+              <option value="choice" ${pr.kind === 'choice' ? 'selected' : ''}>选择题</option>
+              <option value="short_answer" ${pr.kind === 'short_answer' ? 'selected' : ''}>简答</option>
+            </select>
+            <button class="study-btn sm danger" onclick="studyImportDraft.chapters[${ci}].problems.splice(${pi},1);renderStudyImportPreview();">✕</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function confirmStudyImport() {
+  if (!studyImportDraft) return;
+  const res = await api('/api/study/import-confirm', { method: 'POST', body: JSON.stringify(studyImportDraft) });
+  if (!res.ok) { showToast(res.error || '入库失败'); return; }
+  showToast('书籍已成功入库并加入书架');
+  closeStudyImportModal();
+  studyBankBookId = res.book_id || '';
+  studyBankChapId = '';
+  studyImportDraft = null;
+  document.getElementById('study-imp-confirm-btn').disabled = true;
+  loadStudyBank();
+}
+
+function openStudyExportModal() {
+  const sel = document.getElementById('study-exp-book');
+  if (sel) {
+    sel.innerHTML = `<option value="all">全部书籍</option>` + studyBooks.map(b => `<option value="${studyEsc(b.id)}">${studyEsc(b.title)}</option>`).join('');
+  }
+  document.getElementById('study-exp-result').textContent = '';
+  document.getElementById('study-export-modal').classList.remove('hidden');
+}
+
+function closeStudyExportModal() {
+  document.getElementById('study-export-modal').classList.add('hidden');
+}
+
+async function runStudyExport() {
+  const res = await api('/api/study/export-mistakes', {
+    method: 'POST',
+    body: JSON.stringify({
+      book_id: document.getElementById('study-exp-book').value,
+      mistake_tag: document.getElementById('study-exp-tag').value.trim(),
+      format: document.getElementById('study-exp-fmt').value,
+      use_dialog: document.getElementById('study-exp-dialog').checked,
+      include_all_noted: true
+    })
+  });
+  const el = document.getElementById('study-exp-result');
+  if (res.cancelled) { el.textContent = '已取消导出'; return; }
+  if (!res.ok) { el.textContent = '导出失败：' + (res.error || ''); return; }
+  el.textContent = '已导出至：' + res.path;
+  showToast('错题手册已生成');
+}
 
 window.addEventListener('beforeunload', () => {
   if (navigator.sendBeacon) {

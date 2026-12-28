@@ -3,6 +3,7 @@
 #include "../core/config.hpp"
 #include "../core/dict_manager.hpp"
 #include "../core/ds_manager.hpp"
+#include "../core/study_manager.hpp"
 #include "../core/vault_manager.hpp"
 
 #include <atomic>
@@ -42,6 +43,7 @@ private:
     VaultManager vault_;
     DictManager dict_;
     DsManager ds_;
+    StudyManager study_;
     std::mutex state_mutex_;
 
     std::atomic<bool> running_{false};

@@ -14,6 +14,7 @@ CORE_SRCS := \
 	src/core/markdown.cpp \
 	src/core/pdf_converter.cpp \
 	src/core/platform_utils.cpp \
+	src/core/study_manager.cpp \
 	src/core/vault_manager.cpp \
 	src/core/xml_doc.cpp \
 	src/core/zip_archive.cpp \

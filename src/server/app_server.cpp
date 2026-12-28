@@ -122,6 +122,7 @@ AppServer::AppServer(std::string ui_html)
       vault_(config_.get().vault_path) {
     dict_.init();
     ds_.init();
+    study_.init();
 }
 
 AppServer::~AppServer() {
@@ -402,6 +403,8 @@ AppServer::HttpResponse AppServer::route_request(const HttpRequest& req) {
         res["dict_total"] = dict_.total_count();
         res["ds_total_lessons"] = ds_.total_lessons();
         res["ds_completed_exercises"] = ds_.completed_exercises();
+        res["study_total_problems"] = study_.total_problems();
+        res["study_today_done"] = study_.today_completed_count();
 
         JsonValue words = JsonValue::make_array();
         for (const auto& w : dict_.search("", 30)) {
@@ -1030,6 +1033,297 @@ AppServer::HttpResponse AppServer::route_request(const HttpRequest& req) {
         res["completed_exercises"] = ds_.completed_exercises();
         res["total_exercises"] = ds_.total_exercises();
         return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    // =========================================================================
+    // Kaoyan Book-Practice & Daily Study Loop API (/api/study/*)
+    // =========================================================================
+    auto sanitize_path_seg = [](const std::string& raw) {
+        std::string out;
+        for (unsigned char c : raw) {
+            if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
+                out.push_back('_');
+            } else {
+                out.push_back(static_cast<char>(c));
+            }
+        }
+        while (!out.empty() && (out.back() == ' ' || out.back() == '.')) out.pop_back();
+        return out.empty() ? std::string("未分类") : out;
+    };
+
+    if (req.method == "GET" && req.path == "/api/study/dashboard") {
+        return {200, "application/json; charset=utf-8", study_.get_dashboard().dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/plan") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string err;
+        if (!study_.update_plan(body, &err)) {
+            return {400, "application/json; charset=utf-8", make_error(err).dump()};
+        }
+        return {200, "application/json; charset=utf-8", study_.get_dashboard().dump()};
+    }
+
+    if (req.method == "GET" && req.path == "/api/study/books") {
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["books"] = study_.get_books();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/pick-file") {
+        std::string picked = open_file_dialog(
+            "选择要导入的书籍或题库文件",
+            "书籍与题库 (*.pdf;*.json;*.md;*.txt)",
+            "*.pdf;*.json;*.md;*.txt");
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = !picked.empty();
+        res["cancelled"] = picked.empty();
+        res["path"] = picked;
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/import-preview") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string file_path = body.get("path").as_string();
+        int page_start = body.get("page_start").as_int(1);
+        int page_end = body.get("page_end").as_int(0);
+        JsonValue draft;
+        std::string err;
+        if (!study_.parse_book_file(file_path, page_start, page_end, draft, &err)) {
+            return {400, "application/json; charset=utf-8", make_error(err).dump()};
+        }
+        return {200, "application/json; charset=utf-8", draft.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/import-confirm") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string book_id, err;
+        if (!study_.import_book_confirm(body, book_id, &err)) {
+            return {400, "application/json; charset=utf-8", make_error(err).dump()};
+        }
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["book_id"] = book_id;
+        res["books"] = study_.get_books();
+        res["total_problems"] = study_.total_problems();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/book/delete") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string book_id = body.get("book_id").as_string();
+        std::string err;
+        if (!study_.delete_book(book_id, &err)) {
+            return {400, "application/json; charset=utf-8", make_error(err).dump()};
+        }
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["books"] = study_.get_books();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "GET" && req.path == "/api/study/problems") {
+        std::string book_id = get_query_param(req.query, "book_id");
+        std::string chapter_id = get_query_param(req.query, "chapter_id");
+        std::string kind = get_query_param(req.query, "kind");
+        std::string status = get_query_param(req.query, "status");
+        std::string diff_s = get_query_param(req.query, "difficulty");
+        int diff = diff_s.empty() ? 0 : std::atoi(diff_s.c_str());
+        std::string q = get_query_param(req.query, "q");
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["problems"] = study_.get_problems(book_id, chapter_id, kind, status, diff, q);
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "GET" && req.path == "/api/study/problem") {
+        std::string id = get_query_param(req.query, "id");
+        JsonValue detail = study_.get_problem_detail(id);
+        int code = detail.get("ok").as_bool(false) ? 200 : 404;
+        return {code, "application/json; charset=utf-8", detail.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/problem") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string out_id, err;
+        if (!study_.upsert_problem(body, out_id, &err)) {
+            return {400, "application/json; charset=utf-8", make_error(err).dump()};
+        }
+        JsonValue detail = study_.get_problem_detail(out_id);
+        return {200, "application/json; charset=utf-8", detail.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/submit") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        StudySubmitResult sr = study_.submit_problem(
+            body.get("problem_id").as_string(),
+            body.get("language").as_string("cpp17"),
+            body.get("code").as_string(),
+            body.get("selected_choice").as_string(),
+            body.get("self_rating").as_string(),
+            body.get("custom_input").as_string(),
+            body.get("run_tests").as_bool(true),
+            body.get("used_hint").as_bool(false),
+            body.get("elapsed_sec").as_int(0));
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = sr.ok;
+        res["compiled"] = sr.compiled;
+        res["all_passed"] = sr.all_passed;
+        res["status"] = sr.status;
+        res["compiler_used"] = sr.compiler_used;
+        res["compile_ms"] = sr.compile_ms;
+        res["max_time_ms"] = sr.max_time_ms;
+        res["passed_count"] = sr.passed_count;
+        res["total_count"] = sr.total_count;
+        res["stdout"] = sr.stdout_text;
+        res["stderr"] = sr.stderr_text;
+        res["choice_answer"] = sr.choice_answer;
+        res["analysis_md"] = sr.analysis_md;
+        res["next_review_date"] = sr.next_review_date;
+        res["review_stage"] = sr.review_stage;
+        res["case_results"] = std::move(sr.case_results);
+        res["today_done"] = study_.today_completed_count();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/note") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string pid = body.get("problem_id").as_string();
+        std::string mtags = body.get("mistake_tags").is_array()
+            ? body.get("mistake_tags").dump(-1)
+            : body.get("mistake_tags_json").as_string("[]");
+        bool has_hint = body.has("used_hint");
+        std::string err;
+        if (!study_.save_note(
+                pid,
+                mtags,
+                body.get("summary_md").as_string(),
+                body.get("pitfall_md").as_string(),
+                body.get("favorite").as_bool(false),
+                body.get("saved_template").as_bool(false),
+                has_hint,
+                body.get("used_hint").as_bool(false),
+                body.get("draft_code").as_string(),
+                &err)) {
+            return {400, "application/json; charset=utf-8", make_error(err).dump()};
+        }
+        std::string synced_path;
+        if (body.get("sync_to_vault").as_bool(false)) {
+            if (!vault_.root_exists()) {
+                vault_.ensure_initialized(false);
+            }
+            JsonValue detail = study_.get_problem_detail(pid);
+            std::string bname = sanitize_path_seg(detail.get("book_title").as_string("默认书籍"));
+            std::string cname = sanitize_path_seg(detail.get("chapter_title").as_string("默认章节"));
+            std::string fname = sanitize_path_seg(
+                detail.get("display_code").as_string("P") + "_" + detail.get("title").as_string("笔记")) + ".md";
+            std::string rel = "考研错题本/" + bname + "/" + cname + "/" + fname;
+            std::string md = study_.build_problem_note_markdown(pid);
+            if (!md.empty() && vault_.create_note(rel, md, &err)) {
+                synced_path = rel;
+            }
+        }
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["synced_path"] = synced_path;
+        res["detail"] = study_.get_problem_detail(pid);
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/export-mistakes") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string fmt = body.get("format").as_string("md");
+        std::string title;
+        std::string md = study_.build_mistakes_markdown(
+            body.get("book_id").as_string(),
+            body.get("chapter_id").as_string(),
+            body.get("mistake_tag").as_string(),
+            body.get("include_all_noted").as_bool(true),
+            &title);
+
+        std::string default_name = "考研错题手册_" + StudyManager::current_date_str() + "." + fmt;
+        std::string out_path = body.get("out_path").as_string();
+        bool use_dialog = body.get("use_dialog").as_bool(false);
+        if (out_path.empty() && use_dialog) {
+            out_path = save_file_dialog("导出错题与复盘手册", default_name, fmt);
+            if (out_path.empty()) {
+                JsonValue res = JsonValue::make_object();
+                res["ok"] = true;
+                res["cancelled"] = true;
+                return {200, "application/json; charset=utf-8", res.dump()};
+            }
+        }
+        if (out_path.empty()) {
+            vault_.ensure_initialized(false);
+            fs::path dir = utf8_to_path(vault_.root()) / "考研错题本";
+            std::error_code ec;
+            fs::create_directories(dir, ec);
+            out_path = path_to_utf8(dir / utf8_to_path(default_name));
+        }
+
+        bool ok = false;
+        std::string err;
+        if (fmt == "docx") {
+            ok = markdown_to_docx(md, out_path, &err);
+        } else if (fmt == "pdf") {
+            ok = markdown_to_pdf(md, out_path, title, &err);
+        } else {
+            ok = write_file_utf8(out_path, md, &err);
+        }
+
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = ok;
+        res["format"] = fmt;
+        res["path"] = out_path;
+        res["markdown"] = md;
+        if (!ok) res["error"] = err;
+        return {ok ? 200 : 500, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "GET" && req.path == "/api/study/templates") {
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["templates"] = study_.get_templates();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/mock-exam") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        JsonValue exam = study_.generate_mock_exam(
+            body.get("book_id").as_string(),
+            body.get("chapter_id").as_string(),
+            body.get("choice_count").as_int(4),
+            body.get("coding_count").as_int(2),
+            body.get("duration_minutes").as_int(45));
+        return {200, "application/json; charset=utf-8", exam.dump()};
     }
 
     return {404, "application/json; charset=utf-8", make_error("Unknown endpoint: " + req.path).dump()};
