@@ -1,0 +1,132 @@
+    <!-- ====================================================================
+         TAB 4：C++ 数据结构与算法工作台 (放在工具上方 · 多章节 + 练习框)
+         ==================================================================== -->
+    <main id="view-ds" class="hidden split-workspace">
+      <section id="ds-left-pane" class="left-pane">
+        <!-- 左上：多章节可折叠课程目录 + 搜索筛选 + SQLite3 进度 -->
+        <div class="ds-card ds-chapters-card">
+          <div class="ds-card-head">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;">
+              <span>📚 C++ 数据结构课程库</span>
+              <span id="ds-progress-pill" class="ds-pill green">已练 0 / 0 题</span>
+            </div>
+            <span id="ds-db-badge" class="ds-pill blue mono">SQLite3 已入库</span>
+          </div>
+          <div class="ds-filter-bar">
+            <input id="ds-search-input" class="ds-search-inp" type="text" placeholder="🔍 搜索章节、算法名或结构（如 链表 / Dijkstra / KMP / AVL）..." oninput="debouncedLoadDsCatalog()" />
+            <div id="ds-cat-row" class="ds-cat-row">
+              <button class="ds-cat-btn active" onclick="setDsCategory('全部')">全部</button>
+              <button class="ds-cat-btn" onclick="setDsCategory('C语言入门(Ch0-3)')">C语言入门(Ch0-3)</button>
+              <button class="ds-cat-btn" onclick="setDsCategory('算法与数学(Ch4-5)')">算法与数学(Ch4-5)</button>
+              <button class="ds-cat-btn" onclick="setDsCategory('C++ STL(Ch6)')">C++ STL(Ch6)</button>
+              <button class="ds-cat-btn" onclick="setDsCategory('数据结构与搜索(Ch7-9)')">数据结构与搜索(Ch7-9)</button>
+              <button class="ds-cat-btn" onclick="setDsCategory('图论/DP/高阶(Ch10-13)')">图论/DP/高阶(Ch10-13)</button>
+            </div>
+          </div>
+          <div id="ds-chap-scroll" class="ds-chap-scroll"></div>
+        </div>
+
+        <!-- 左下：交互式数据结构指针与算法可视化沙盒 -->
+        <div class="ds-card ds-viz-card">
+          <div class="ds-card-head" style="padding:7px 11px;">
+            <span id="ds-viz-title" style="font-size:11.5px;font-weight:700;">🎯 结构动态演练</span>
+            <span id="ds-viz-step-pill" class="ds-pill blue mono">Step 1 / 4</span>
+          </div>
+          <div class="ds-viz-stage">
+            <svg id="ds-viz-svg" viewBox="0 0 510 140"></svg>
+            <div class="ds-viz-ctl">
+              <div style="display:flex;gap:4px;">
+                <button class="btn-subtle" style="padding:2px 8px;font-size:10.5px;" onclick="stepDsViz(-1)">⏮ 上一步</button>
+                <button id="ds-viz-play-btn" class="btn-primary" style="padding:2px 9px;font-size:10.5px;" onclick="toggleDsVizPlay()">⏯ 自动演示</button>
+                <button class="btn-subtle" style="padding:2px 8px;font-size:10.5px;" onclick="stepDsViz(1)">⏭ 下一步</button>
+              </div>
+              <span id="ds-viz-caption" class="mono"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="right-pane">
+        <!-- 右上：彩色网页排版教程 + 核心源码模板 -->
+        <div id="ds-tutorial-card" class="ds-card ds-tutorial-card">
+          <div class="ds-card-head">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">
+              <button id="btn-toggle-ds-left" class="btn-subtle" style="padding:3px 8px;font-size:10.5px;" onclick="toggleDsLeftPane()" title="收起/展开左侧章节目录">◀ 收起目录</button>
+              <span id="ds-les-title" style="font-size:12.5px;font-weight:700;">加载教程中...</span>
+              <span id="ds-les-time" class="ds-pill blue mono">O(n)</span>
+              <span id="ds-les-space" class="ds-pill green mono">O(1)</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex-shrink:0;">
+              <span id="ds-les-src" class="ds-pill purple" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;">—</span>
+              <button id="btn-focus-tut" class="btn-subtle" style="padding:3px 8px;font-size:10.5px;" onclick="toggleDsFocus('tutorial')" title="展开全高阅读教程与源码模板">⤢ 展开教程</button>
+              <button id="ds-mastered-btn" class="btn-subtle" style="padding:3px 8px;font-size:10.5px;" onclick="toggleDsMastered()">○ 标为已掌握</button>
+              <button class="btn-subtle" style="padding:3px 8px;font-size:10.5px;" onclick="toggleDsNoteDrawer()">📒 笔记</button>
+              <button class="btn-subtle" style="padding:3px 8px;font-size:10.5px;" onclick="saveDsNoteToVault()">✎ 存入知识库</button>
+            </div>
+          </div>
+          <div id="ds-note-drawer" class="hidden" style="padding:8px 12px;border-bottom:1px solid var(--border-line);background:var(--bg-subtle);display:flex;gap:8px;align-items:center;flex-shrink:0;">
+            <input id="ds-lesson-note-input" type="text" class="ds-search-inp selectable-text" placeholder="记录本节错题反思、模板细节（自动持久化保存）..." />
+            <button class="btn-primary" style="padding:4px 10px;font-size:10.5px;" onclick="saveDsLessonNote()">保存笔记</button>
+          </div>
+          <div class="ds-tutorial-body">
+            <div id="ds-tutorial-html" class="ds-tut-scroll selectable-text"></div>
+            <div id="ds-code-ref-box" class="ds-code-ref wrapped">
+              <div class="ds-code-ref-head">
+                <span class="mono">核心源码模板 (C++17)</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button id="btn-ds-code-wrap" onclick="toggleDsCodeWrap()" style="color:#A7F3D0;font-size:10px;font-weight:600;">↩ 自动换行:开</button>
+                  <button onclick="copyDsTemplate()" style="color:#93C5FD;font-size:10px;font-weight:600;">📋 复制</button>
+                  <button onclick="loadDsTemplateToPractice()" style="color:#60A5FA;font-size:10px;font-weight:600;">⬇ 载入到练习框</button>
+                </div>
+              </div>
+              <pre id="ds-code-template" class="ds-code-ref-pre mono selectable-text"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div id="ds-right-resizer" class="ds-right-resizer" title="上下拖动调节教程区与练习框高度"></div>
+
+        <!-- 右下：专设 C++ 随堂练习框（多题切换 + 实时编译评测） -->
+        <div id="ds-practice-card" class="ds-card ds-practice-card">
+          <div class="ds-ex-tabs">
+            <div id="ds-ex-tab-row" class="ds-ex-tab-row"></div>
+            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;flex-wrap:wrap;">
+              <button id="btn-ds-ide-wrap" class="btn-subtle" style="padding:2px 7px;font-size:10px;" onclick="toggleDsIdeWrap()" title="切换练习框自动换行">↩ 换行</button>
+              <button id="btn-focus-prac" class="btn-subtle" style="padding:2px 8px;font-size:10px;" onclick="toggleDsFocus('practice')" title="放大专注练习框">⤢ 放大练习</button>
+              <span id="ds-ex-mode-pill" class="ds-pill blue">模式：核心填空补全</span>
+              <span id="ds-ex-status-pill" class="ds-pill amber">未评测</span>
+            </div>
+          </div>
+          <div class="ds-ex-prompt">
+            <div id="ds-ex-prompt-text" class="selectable-text" style="color:var(--text-primary);line-height:1.45;"></div>
+            <span id="ds-ex-sample-badge" class="mono" style="color:var(--text-muted);font-size:10px;white-space:nowrap;"></span>
+          </div>
+          <div class="ds-ide-wrap">
+            <div id="ds-ide-gutter" class="ds-ide-gutter mono">1</div>
+            <div class="ds-ide-stage">
+              <pre id="ds-ide-hl" class="ds-ide-hl mono" aria-hidden="true"></pre>
+              <textarea id="ds-ide-editor" class="ds-ide-editor mono selectable-text" spellcheck="false"
+                        oninput="onDsEditorInput()"
+                        onscroll="syncDsIdeScroll()"
+                        onkeydown="handleDsEditorKeyDown(event)"></textarea>
+            </div>
+          </div>
+          <div class="ds-ex-actions">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <button class="btn-primary" style="background:var(--blue);color:#fff;padding:4px 10px;" onclick="runDsExercise(false)">▶ 编译运行 (自定义输入)</button>
+              <button id="ds-submit-tests-btn" class="btn-primary" style="background:var(--emerald);color:#fff;padding:4px 10px;" onclick="runDsExercise(true)">✓ 提交自测用例</button>
+              <button class="btn-subtle" style="padding:4px 9px;" onclick="revealDsSolution()">💡 填入标准解答</button>
+              <button class="btn-subtle" style="padding:4px 9px;" onclick="resetDsStarter()">↺ 重置代码</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;min-width:150px;max-width:230px;flex:1;justify-content:flex-end;">
+              <span style="font-size:10px;color:var(--text-muted);flex-shrink:0;">输入:</span>
+              <input id="ds-custom-stdin" type="text" class="ds-search-inp mono selectable-text" style="padding:3px 7px;font-size:10.5px;" placeholder="自定义 stdin..." />
+            </div>
+          </div>
+          <div id="ds-ex-console" class="ds-ex-console mono selectable-text">
+            <div style="color:var(--text-muted);">点击「✓ 提交自测用例」或按 Ctrl+Enter 编译运行并评测当前 C++17 代码。</div>
+          </div>
+        </div>
+      </section>
+    </main>
+

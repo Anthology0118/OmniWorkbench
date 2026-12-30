@@ -15,6 +15,9 @@ CORE_SRCS := \
 	src/core/pdf_converter.cpp \
 	src/core/platform_utils.cpp \
 	src/core/study_manager.cpp \
+	src/core/study_storage.cpp \
+	src/core/study_judge.cpp \
+	src/core/study_importer.cpp \
 	src/core/vault_manager.cpp \
 	src/core/xml_doc.cpp \
 	src/core/zip_archive.cpp \
@@ -27,7 +30,7 @@ UI_HPP  := src/generated/embedded_ui.hpp
 
 all: linux test
 
-$(UI_HPP): $(UI_HTML) assets/app_icon.png scripts/embed_ui.py
+$(UI_HPP): $(UI_HTML) $(wildcard web/styles/*.css web/views/*.html web/js/*.js) assets/app_icon.png scripts/embed_ui.py scripts/pdf_extract_v2.py
 	python3 scripts/embed_ui.py $(UI_HTML) $(UI_HPP)
 
 build/linux/omniworkbench: $(UI_HPP) $(CORE_SRCS) src/desktop/main.cpp

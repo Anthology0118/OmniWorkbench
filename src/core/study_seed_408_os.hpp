@@ -18,7 +18,8 @@ inline void seed_408_os(std::vector<StudyBook>& books,
         "",
         "严格对齐 408 大纲 5 大章节：OS 概述、进程/PV/死锁、内存/TLB/置换、文件混合索引、设备管理与磁盘调度；每章含系统知识精讲、关键公式与高频真题型练习。",
         "2026-12-28",
-        true
+        true,
+        ""
     });
 
     chapters.push_back({

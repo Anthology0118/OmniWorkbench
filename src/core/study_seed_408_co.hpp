@@ -18,7 +18,8 @@ inline void seed_408_co(std::vector<StudyBook>& books,
         "",
         "严格对齐 408 大纲 7 大章节：系统性能、数制与 IEEE 754、存储与 Cache、指令系统、CPU 流水线、总线与 I/O；每章均附完整精讲讲义、公式速查表与高频选择/计算大题。",
         "2026-12-28",
-        true
+        true,
+        ""
     });
 
     // ---- Chapters with complete Markdown knowledge guides ----

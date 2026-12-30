@@ -1,0 +1,350 @@
+    <!-- ====================================================================
+         TAB 2：本地知识库 + MD ↔ Word (.docx) ↔ PDF 互通编辑器
+         ==================================================================== -->
+    <main id="view-knowledge" class="hidden split-workspace">
+      <section id="knowledge-left-pane" class="left-pane">
+        <!-- 上半部分：Wi-Fi 同心圆弧卡片（左上角集成路径+选择，右上角集成新建/刷新） -->
+        <div class="vault-canvas-wrap">
+          <div class="vault-top-hud">
+            <div class="vault-hud-path mono">
+              <span>📁</span>
+              <span class="vault-path-label">...</span>
+              <button onclick="pickVaultFolder()" class="btn-primary vault-hud-btn">选择</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+              <button onclick="openNewFolderModal()" class="btn-secondary vault-hud-btn" title="新建目录">+ 目录</button>
+              <button onclick="openNewNoteModal()" class="btn-primary vault-hud-btn" title="新建笔记">+ 笔记</button>
+              <button onclick="refreshVaultTree()" class="btn-secondary vault-hud-btn" title="刷新本地目录">↻</button>
+            </div>
+          </div>
+
+          <div class="vault-svg-area">
+            <svg id="vault-ripple-svg" viewBox="0 0 540 390" style="width:100%;height:100%;touch-action:none;"></svg>
+            <div id="wifi-hover-pill" class="hidden" style="position:absolute;pointer-events:none;z-index:25;background:var(--bg-active);color:var(--text-active);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;box-shadow:0 4px 14px rgba(15,23,42,0.22);white-space:nowrap;"></div>
+            <div id="vault-empty-picker" class="hidden" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;z-index:20;background:rgba(255,255,255,0.68);backdrop-filter:blur(2px);">
+              <div id="vault-empty-title" style="font-size:13px;font-weight:700;color:var(--text-primary);">尚未选择知识库文件夹</div>
+              <div id="vault-empty-desc" style="font-size:11px;color:var(--text-muted);max-width:270px;line-height:1.5;">请选择一个本地文件夹作为根目录</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                <button id="vault-empty-pick-btn" onclick="pickVaultFolder()" class="btn-primary" style="padding:6px 14px;font-size:11.5px;">📁 选择文件夹</button>
+                <button id="vault-clear-btn" onclick="clearVaultBinding()" class="btn-subtle hidden" style="padding:6px 12px;font-size:11.5px;">清空绑定</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下半部分：Markdown 简明语法教程 -->
+        <div class="md-cheat-card">
+          <div class="md-cheat-head">
+            <span>Markdown 简明教程</span>
+            <span style="font-size:10px;font-weight:400;color:var(--text-muted);">点击可复制 / 插入</span>
+          </div>
+          <div class="md-cheat-grid">
+            <button class="md-tip-btn" onclick="useMdTip('# 一级标题')"><span class="md-tip-code"># 标题</span><span class="md-tip-desc">H1 (## H2)</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('**粗体** *斜体*')"><span class="md-tip-code">**粗体** *斜体*</span><span class="md-tip-desc">加粗/斜体</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('- 列表项')"><span class="md-tip-code">- 列表 / 1. 编号</span><span class="md-tip-desc">列表</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('- [ ] 待办事项')"><span class="md-tip-code">- [ ] 待办</span><span class="md-tip-desc">复选框</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('> 引用内容')"><span class="md-tip-code">&gt; 引用文本</span><span class="md-tip-desc">楷体引用</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('`行内代码`')"><span class="md-tip-code">`code` / ```</span><span class="md-tip-desc">代码框</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('$$E = mc^2$$')"><span class="md-tip-code">$x$ / $$公式$$</span><span class="md-tip-desc">Word 公式</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('| 列1 | 列2 |\n| --- | --- |\n| A | B |')"><span class="md-tip-code">| 列1 | 列2 |</span><span class="md-tip-desc">表格</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('~~删除线~~')"><span class="md-tip-code">~~删除线~~</span><span class="md-tip-desc">删除线</span></button>
+            <button class="md-tip-btn" onclick="useMdTip('[[关联笔记]]')"><span class="md-tip-code">[[笔记名]]</span><span class="md-tip-desc">双向链接</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="right-pane" oncontextmenu="openEditorContextMenu(event)">
+        <!-- 左侧停靠文档控制、A4 缩放与 WPS 排版工具栏 -->
+        <aside id="knowledge-side-dock" class="editor-side-dock">
+          <!-- 1. 当前文档、视图模式、保存与导出 -->
+          <div class="dock-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+              <span id="active-doc-tab" class="btn-subtle mono" style="padding:2px 6px;font-size:10px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                未打开文档
+              </span>
+              <span id="doc-dirty-badge" class="hidden" style="font-size:10px;color:#D97706;font-weight:700;flex-shrink:0;">●</span>
+            </div>
+            <div class="mode-switcher-mini" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);" title="切换视图">
+              <button id="mode-btn-word" class="theme-btn" style="justify-content:center;" onclick="switchEditorMode('word')">Word</button>
+              <button id="mode-btn-md" class="theme-btn" style="justify-content:center;" onclick="switchEditorMode('md')">MD</button>
+              <button id="mode-btn-latex" class="theme-btn" style="justify-content:center;" onclick="switchEditorMode('latex')">TeX</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <button onclick="saveActiveDoc()" class="btn-primary" style="flex:1;justify-content:center;padding:4px 6px;font-size:10.5px;" title="保存 Ctrl+S">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:12px;height:12px;"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5V2.5"/><path d="M5 13.5v-4h6v4"/></svg>
+                <span>保存</span>
+              </button>
+              <div class="wps-color-wrap" style="flex:1;">
+                <button onclick="toggleExportMenu(event)" class="btn-secondary" style="width:100%;justify-content:center;padding:4px 6px;font-size:10.5px;" title="导出或另存为 Word / MD / PDF">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:12px;height:12px;"><path d="M8 2v8M5 7l3 3 3-3M3 12.5h10"/></svg>
+                  <span>导出 ▾</span>
+                </button>
+                <div id="export-pop-menu" class="hidden export-pop-menu">
+                  <button class="export-pop-item" onclick="closeExportMenu();convertActiveDoc('docx',false)">📘 Word (.docx)</button>
+                  <button class="export-pop-item" onclick="closeExportMenu();convertActiveDoc('md',false)">📝 Markdown (.md)</button>
+                  <button class="export-pop-item" onclick="closeExportMenu();convertActiveDoc('pdf',false)">📑 A4 PDF (.pdf)</button>
+                  <div style="border-top:1px solid var(--border-line);margin:3px 0;"></div>
+                  <button class="export-pop-item" onclick="closeExportMenu();convertActiveDoc('docx',true)">💾 另存 Word...</button>
+                  <button class="export-pop-item" onclick="closeExportMenu();convertActiveDoc('pdf',true)">💾 另存 PDF...</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. A4 页面放大缩小与视野预设 -->
+          <div id="word-zoom-dock" class="dock-card">
+            <div class="dock-card-title">
+              <span>A4 纸张缩放</span>
+              <span style="font-weight:400;">Ctrl+滚轮</span>
+            </div>
+            <div class="zoom-ctl-row">
+              <button class="zoom-step-btn" onclick="stepWordZoom(-0.1)" title="缩小 10%">−</button>
+              <button id="word-zoom-pct" class="zoom-pct-badge mono" onclick="setWordCustomZoom(1.0)" title="点击恢复 100% 原寸">100%</button>
+              <button class="zoom-step-btn" onclick="stepWordZoom(0.1)" title="放大 10%">+</button>
+            </div>
+            <input id="word-zoom-range" type="range" min="50" max="180" step="5" value="110"
+                   oninput="setWordCustomZoom(parseInt(this.value,10)/100)"
+                   style="width:100%;accent-color:var(--blue);cursor:pointer;margin:1px 0;" />
+            <div style="display:flex;gap:4px;">
+              <button id="word-fit-width-btn" onclick="setWordFitMode('width')" class="btn-subtle" style="flex:1;justify-content:center;padding:3px 4px;font-size:10px;" title="放大适应右侧编辑区宽度">🔍 适宽大图</button>
+              <button id="word-zoom-btn" onclick="toggleWordFitMode()" class="btn-subtle" style="flex:1;justify-content:center;padding:3px 4px;font-size:10px;" title="完整单页一屏浏览">📄 整页</button>
+            </div>
+          </div>
+
+          <!-- 3. WPS 竖排紧凑排版与插入工具栏 -->
+          <div id="wps-ribbon-bar" class="wps-ribbon">
+            <div class="wps-group-label">字体与字号</div>
+            <div class="wps-row">
+              <select id="wps-block-style" class="wps-select" style="width:74px;" onchange="wpsSetBlockType(this.value)" title="段落样式（标题默认黑体）">
+                <option value="p">正文</option>
+                <option value="h1">H1 黑</option>
+                <option value="h2">H2 黑</option>
+                <option value="h3">H3 黑</option>
+                <option value="h4">H4 黑</option>
+                <option value="blockquote">引用</option>
+              </select>
+              <select id="wps-font-family" class="wps-select" style="flex:1;min-width:74px;" onchange="wpsSetFontFamily(this.value)" title="字体（标题黑体/正文宋体/Times）">
+                <option value="宋体">宋体</option>
+                <option value="黑体">黑体</option>
+                <option value="Times New Roman">Times</option>
+                <option value="楷体">楷体</option>
+                <option value="微软雅黑">雅黑</option>
+                <option value="Consolas">Consolas</option>
+              </select>
+            </div>
+            <div class="wps-row">
+              <select id="wps-font-size" class="wps-select" style="flex:1;" onchange="wpsSetFontSize(parseFloat(this.value))" title="Word 字号">
+                <option value="42">初号42</option>
+                <option value="36">小初36</option>
+                <option value="26">一号26</option>
+                <option value="24">小一24</option>
+                <option value="22">二号22</option>
+                <option value="18">小二18</option>
+                <option value="16">三号16</option>
+                <option value="15">小三15</option>
+                <option value="14">四号14</option>
+                <option value="12">小四12</option>
+                <option value="10.5" selected>五号10.5</option>
+                <option value="9">小五9</option>
+                <option value="7.5">六号7.5</option>
+              </select>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsStepFontSize(1.5)" title="增大字号 A+">A⁺</button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsStepFontSize(-1.5)" title="减小字号 A-">A⁻</button>
+            </div>
+
+            <div class="wps-group-label">字形与色彩</div>
+            <div class="wps-row">
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsToggleInline('bold')" title="加粗 Ctrl+B"><b>B</b></button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsToggleInline('italic')" title="斜体 Ctrl+I"><i>I</i></button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsToggleInline('underline')" title="下划线 Ctrl+U"><u>U</u></button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsToggleInline('strike')" title="删除线"><s>S</s></button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsToggleInline('sup')" title="上标">x²</button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsToggleInline('sub')" title="下标">x₂</button>
+              <button class="wps-btn mono" onmousedown="event.preventDefault();wpsToggleInline('code')" title="行内代码">`c`</button>
+              <div class="wps-color-wrap">
+                <button class="wps-btn" onmousedown="event.preventDefault();toggleColorPop('hl-pop')" title="高亮底色" style="border-bottom:2.5px solid #FACC15;">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9.5 2.5l4 4-6.5 6.5H3V9L9.5 2.5z"/><path d="M2.5 14h11"/></svg>
+                </button>
+                <div id="hl-pop" class="hidden wps-color-pop">
+                  <button class="color-swatch-btn" style="background:#FEF08A" onmousedown="event.preventDefault();wpsApplyHighlight('#FEF08A')"></button>
+                  <button class="color-swatch-btn" style="background:#BBF7D0" onmousedown="event.preventDefault();wpsApplyHighlight('#BBF7D0')"></button>
+                  <button class="color-swatch-btn" style="background:#BFDBFE" onmousedown="event.preventDefault();wpsApplyHighlight('#BFDBFE')"></button>
+                  <button class="color-swatch-btn" style="background:#FBCFE8" onmousedown="event.preventDefault();wpsApplyHighlight('#FBCFE8')"></button>
+                  <button class="color-swatch-btn" style="background:#FFFFFF" onmousedown="event.preventDefault();wpsApplyHighlight('')" title="无高亮">✕</button>
+                </div>
+              </div>
+              <div class="wps-color-wrap">
+                <button class="wps-btn" onmousedown="event.preventDefault();toggleColorPop('fg-pop')" title="字体颜色" style="border-bottom:2.5px solid #2563EB;"><b>A</b></button>
+                <div id="fg-pop" class="hidden wps-color-pop">
+                  <button class="color-swatch-btn" style="background:#111827" onmousedown="event.preventDefault();wpsApplyColor('#111827')"></button>
+                  <button class="color-swatch-btn" style="background:#DC2626" onmousedown="event.preventDefault();wpsApplyColor('#DC2626')"></button>
+                  <button class="color-swatch-btn" style="background:#2563EB" onmousedown="event.preventDefault();wpsApplyColor('#2563EB')"></button>
+                  <button class="color-swatch-btn" style="background:#16A34A" onmousedown="event.preventDefault();wpsApplyColor('#16A34A')"></button>
+                  <button class="color-swatch-btn" style="background:#7C3AED" onmousedown="event.preventDefault();wpsApplyColor('#7C3AED')"></button>
+                  <button class="color-swatch-btn" style="background:#EA580C" onmousedown="event.preventDefault();wpsApplyColor('#EA580C')"></button>
+                </div>
+              </div>
+              <button id="wps-painter-btn" class="wps-btn" onmousedown="event.preventDefault();wpsToggleFormatPainter()" title="格式刷">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="2" width="10" height="4" rx="1"/><path d="M8 6v3l-1.5 1.5v3.5h3v-3.5L8 9"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsClearFormat()" title="清除格式">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3l4 4-6 6H4l-2-2 7-8z"/><path d="M2 13h12"/></svg>
+              </button>
+            </div>
+
+            <div class="wps-group-label">段落与对齐</div>
+            <div class="wps-row">
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsInsertList('ul')" title="项目符号列表">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="3" cy="4" r="1" fill="currentColor"/><circle cx="3" cy="8" r="1" fill="currentColor"/><circle cx="3" cy="12" r="1" fill="currentColor"/><path d="M6 4h8M6 8h8M6 12h8"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsInsertList('ol')" title="编号列表">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5h1.2v-2l-.8.5M2.2 8.5h1.6l-1.5 1.5h1.6M2.2 12.2h1.5v1.6H2.2"/><path d="M6.5 4h7.5M6.5 8h7.5M6.5 12h7.5"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsInsertList('task')" title="待办复选框">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.2" y="3" width="10" height="10" rx="2"/><path d="M4.8 8l2 2 3.8-4"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsAdjustListIndent(-1)" title="减少缩进">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3h12M7 6.5h7M7 9.5h7M2 13h12M4.5 6.5L2 8l2.5 1.5"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsAdjustListIndent(1)" title="增加缩进">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3h12M7 6.5h7M7 9.5h7M2 13h12M2 6.5L4.5 8 2 9.5"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsToggleFirstIndent()" title="首行缩进 2 字符">¶2</button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsSetBlockAlign('left')" title="左对齐">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5h12M2 6.5h8M2 9.5h12M2 12.5h8"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsSetBlockAlign('center')" title="居中对齐">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5h12M4 6.5h8M2 9.5h12M4 12.5h8"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsSetBlockAlign('right')" title="右对齐">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5h12M6 6.5h8M2 9.5h12M6 12.5h8"/></svg>
+              </button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsSetBlockAlign('justify')" title="两端对齐">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg>
+              </button>
+            </div>
+
+            <div class="wps-group-label">行距与间距</div>
+            <div class="wps-row">
+              <select id="wps-line-spacing" class="wps-select" style="width:74px;" onchange="wpsHandleLineSpacingSelect(this.value)" title="行距 (含最小值 23 磅)">
+                <option value="multi:1.0">↕ 1.0x</option>
+                <option value="multi:1.15">↕ 1.15x</option>
+                <option value="multi:1.5" selected>↕ 1.5x</option>
+                <option value="multi:2.0">↕ 2.0x</option>
+                <option value="min:20">≥ 20pt</option>
+                <option value="min:23">≥ 23pt</option>
+                <option value="min:24">≥ 24pt</option>
+                <option value="exact:20">= 20pt</option>
+                <option value="exact:22">= 22pt</option>
+                <option value="exact:23">= 23pt</option>
+                <option value="custom">自定义...</option>
+              </select>
+              <button class="wps-btn" onmousedown="event.preventDefault();openParagraphModal()" title="段落设置 (行距/段前段后/缩进)">¶</button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsInsertSoftBreak()" title="段内软换行 (Shift+Enter)">↵</button>
+              <button class="wps-btn" onmousedown="event.preventDefault();wpsToggleBlockBorder()" title="段落边框">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/></svg>
+              </button>
+            </div>
+            <div class="wps-row">
+              <select id="wps-space-before" class="wps-select" style="flex:1;" onchange="wpsSetSpaceBefore(parseFloat(this.value))" title="段前间距 (pt)">
+                <option value="0" selected>↑0pt</option>
+                <option value="3">↑3pt</option>
+                <option value="6">↑6pt</option>
+                <option value="12">↑12pt</option>
+                <option value="18">↑18pt</option>
+              </select>
+              <select id="wps-space-after" class="wps-select" style="flex:1;" onchange="wpsSetSpaceAfter(parseFloat(this.value))" title="段后间距 (pt)">
+                <option value="0">↓0pt</option>
+                <option value="3">↓3pt</option>
+                <option value="6" selected>↓6pt</option>
+                <option value="12">↓12pt</option>
+                <option value="18">↓18pt</option>
+              </select>
+            </div>
+
+            <div class="wps-group-label">插入组件</div>
+            <div class="wps-row">
+              <button class="wps-btn-accent mono" onclick="openCodeBoxModal()" title="插入代码框">&lt;/&gt;</button>
+              <button class="wps-btn-accent" onclick="openFormulaStudioModal()" title="插入数学公式框">∑</button>
+              <button class="wps-btn-accent" onclick="openFigmaStudioModal()" style="border-color:rgba(37,99,235,0.45);color:var(--blue);" title="Figma 算法可视化框">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5" height="5" rx="2"/><rect x="9" y="2" width="5" height="5" rx="2"/><rect x="2" y="9" width="5" height="5" rx="2"/><circle cx="11.5" cy="11.5" r="2.5"/></svg>
+                <span style="font-size:10px;">Figma</span>
+              </button>
+              <button class="wps-btn-accent" onclick="wpsInsertTablePrompt()" title="插入表格">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 6h12M2 9.5h12M6.5 2.5v11M10.5 2.5v11"/></svg>
+              </button>
+              <button class="wps-btn-accent" onclick="document.getElementById('wps-img-file-input').click()" title="插入本地图片">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.2"/><path d="M2.5 12l3.2-3 2.3 2 2.5-2.6L13.5 12"/></svg>
+              </button>
+            </div>
+          </div>
+        </aside>
+        <input id="wps-img-file-input" type="file" accept="image/*" class="hidden" onchange="handleWpsImageFile(this)" />
+
+        <!-- 右侧 A4 纸张舞台主编辑列 -->
+        <div class="editor-stage-col">
+          <div class="stage-mini-bar">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="btn-toggle-know-left" class="word-pager-btn" onclick="toggleKnowledgeLeftPane()" title="收起/展开左侧知识库目录">◀ 收起目录</button>
+              <button id="btn-toggle-know-dock" class="word-pager-btn" onclick="toggleKnowledgeDock()" title="收起/展开左侧排版工具栏">◧ 收起工具栏</button>
+            </div>
+            <span class="mono" style="color:var(--text-muted);font-size:10.5px;">A4 多页实时排版 · 支持右侧Ctrl+滚轮缩放</span>
+          </div>
+          <div class="editor-content-wrap">
+            <!-- 1. Word 视图 (标准 A4 210×297mm 多页独立纸张 + 分页与翻页) -->
+            <div id="editor-view-word" class="word-pages-stage selectable-text">
+              <div id="word-pages-backdrop" class="word-pages-backdrop"></div>
+              <div id="word-rendered-body" class="a4-body" contenteditable="true" spellcheck="false"
+                   oninput="onWordBodyInput()"
+                   onmouseup="handleWordSelectionChange()"
+                   onkeyup="handleWordSelectionChange()"
+                   ondblclick="handleWordBodyDblClick(event)"
+                   onkeydown="handleWordBodyKeyDown(event)"></div>
+            </div>
+
+            <!-- 2. Markdown 源码实时编辑 -->
+            <div id="editor-view-md" class="hidden" style="display:flex;flex-direction:column;height:100%;min-height:480px;max-width:794px;width:100%;margin:0 auto;">
+              <textarea id="md-source-editor" oninput="onMarkdownInput()" class="md-editor-box mono selectable-text" placeholder="在此编写 Markdown、表格与 $$LaTeX$$ 公式..."></textarea>
+            </div>
+
+            <!-- 3. LaTeX 公式工作台 -->
+            <div id="editor-view-latex" class="hidden" style="max-width:794px;width:100%;margin:0 auto;">
+              <div class="simple-card" style="padding:18px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span style="font-size:12.5px;font-weight:600;">LaTeX 公式编辑与 Word OMML 转译</span>
+                  <button onclick="insertFormulaIntoDoc()" class="btn-primary">+ 插入为 $$ 公式块</button>
+                </div>
+                <textarea id="latex-code-box" rows="5" class="note-area mono selectable-text">\mathcal{L}_{total} = \sum_{i=1}^{N} (y_i - \hat{y}_i)^2 + \lambda \|\mathbf{W}\|_2^2</textarea>
+                <div style="margin-top:12px;">
+                  <span style="font-size:11px;color:var(--text-muted);font-weight:600;">当前文档中的公式列表：</span>
+                  <div id="doc-formulas-list" style="margin-top:6px;display:flex;flex-direction:column;gap:6px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Word 底部翻页、快捷缩放与页码状态栏 -->
+          <div id="word-status-bar" class="word-status-bar">
+            <div class="word-pager-group">
+              <button id="word-prev-page" class="word-pager-btn" onclick="stepWordPage(-1)" title="上一页">◀ 上一页</button>
+              <span style="font-size:11px;">第</span>
+              <input id="word-page-input" class="word-page-input mono" type="number" min="1" value="1"
+                     onchange="goToWordPage(parseInt(this.value,10) || 1)"
+                     onkeydown="if(event.key==='Enter'){this.blur();goToWordPage(parseInt(this.value,10)||1);}" />
+              <span id="word-page-total" style="font-size:11px;font-weight:600;">/ 1 页</span>
+              <button id="word-next-page" class="word-pager-btn" onclick="stepWordPage(1)" title="下一页">下一页 ▶</button>
+              <button class="word-pager-btn" onclick="insertWordPageBreak()" title="在光标处插入 Word 分页符 (Ctrl+Enter)">+ 分页</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text-muted);">
+              <button class="word-pager-btn" onclick="stepWordZoom(-0.1)" title="缩小">−</button>
+              <button id="word-status-zoom-pct" class="word-pager-btn mono" onclick="setWordCustomZoom(1.0)" title="点击恢复 100%">100%</button>
+              <button class="word-pager-btn" onclick="stepWordZoom(0.1)" title="放大">+</button>
+              <span class="wps-sep"></span>
+              <span id="word-char-count">0 字</span>
+              <span>A4 (210×297mm)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+

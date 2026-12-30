@@ -1,0 +1,490 @@
+    <!-- ====================================================================
+         TAB 4：考研刷题与每日备考闭环
+         ==================================================================== -->
+    <main id="view-study" class="hidden">
+      <div class="study-topbar">
+        <div class="study-seg">
+          <button id="study-subbtn-dashboard" class="active" onclick="switchStudySub('dashboard')">今日驾驶舱</button>
+          <button id="study-subbtn-bank" onclick="switchStudySub('bank')">书籍题单</button>
+          <button id="study-subbtn-solver" onclick="switchStudySub('solver')">专注做题台</button>
+          <button id="study-subbtn-templates" onclick="switchStudySub('templates')">模板盲写</button>
+          <button id="study-subbtn-mock" onclick="switchStudySub('mock')">限时模拟</button>
+        </div>
+        <div class="study-top-actions">
+          <span id="study-compiler-pill" class="study-pill">检测编译器...</span>
+          <button class="study-btn" onclick="openStudyImportModal()">+ 导入书籍 / PDF</button>
+          <button class="study-btn" onclick="openStudyExportModal()">导出错题手册</button>
+        </div>
+      </div>
+
+      <!-- 子视图 1：今日驾驶舱 -->
+      <div id="study-pane-dashboard" class="study-subview">
+        <div class="study-scroll">
+          <div class="study-dash-hero">
+            <div class="study-card" style="display:flex;align-items:center;gap:14px;">
+              <div class="study-ring-wrap">
+                <svg width="92" height="92" viewBox="0 0 92 92">
+                  <circle cx="46" cy="46" r="38" fill="none" stroke="var(--bg-subtle)" stroke-width="8"/>
+                  <circle id="study-ring-fg" cx="46" cy="46" r="38" fill="none" stroke="var(--emerald)" stroke-width="8"
+                    stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76"
+                    transform="rotate(-90 46 46)"/>
+                </svg>
+                <div class="study-ring-center">
+                  <span id="study-ring-pct" style="font-size:18px;font-weight:800;">0%</span>
+                  <span id="study-ring-frac" class="study-muted">0/18</span>
+                </div>
+              </div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span id="study-target-school" style="font-size:14.5px;font-weight:800;">目标院校 · 计算机考研</span>
+                  <span id="study-countdown-pill" class="study-pill blue">倒计时 -- 天</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-secondary);display:flex;gap:12px;flex-wrap:wrap;">
+                  <span>连续打卡 <strong id="study-streak-days">0</strong> 天</span>
+                  <span>今日专注 <strong id="study-focus-min">0</strong> 分钟</span>
+                  <span>总进度 <strong id="study-overall-done">0/0</strong> 题</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                  <span id="study-stat-review" class="study-pill warn">待回炉 0</span>
+                  <span id="study-stat-fav" class="study-pill purple">收藏 0</span>
+                  <span id="study-stat-notes" class="study-pill">复盘笔记 0</span>
+                  <span id="study-stat-tpl" class="study-pill ok">模板 0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="study-card" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="study-card-head" style="margin-bottom:2px;">
+                <h3 class="study-card-title">每日强度与目标</h3>
+                <button class="study-btn sm primary" onclick="saveStudyPlan()">保存计划</button>
+              </div>
+              <div style="display:flex;gap:4px;">
+                <button class="study-btn sm" id="study-preset-foundation" onclick="applyStudyPreset('foundation')">基础</button>
+                <button class="study-btn sm" id="study-preset-intensive" onclick="applyStudyPreset('intensive')">强化</button>
+                <button class="study-btn sm" id="study-preset-sprint" onclick="applyStudyPreset('sprint')">冲刺</button>
+                <button class="study-btn sm" id="study-preset-custom" onclick="applyStudyPreset('custom')">自定义</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                <label style="font-size:10.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:2px;">
+                  新题
+                  <input id="study-plan-new" class="study-input" type="number" min="0" max="50" value="6" />
+                </label>
+                <label style="font-size:10.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:2px;">
+                  回炉
+                  <input id="study-plan-rev" class="study-input" type="number" min="0" max="50" value="4" />
+                </label>
+                <label style="font-size:10.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:2px;">
+                  选择
+                  <input id="study-plan-cho" class="study-input" type="number" min="0" max="100" value="8" />
+                </label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <input id="study-plan-date" class="study-input" type="date" />
+                <input id="study-plan-school" class="study-input" type="text" placeholder="目标院校/专业" />
+              </div>
+            </div>
+
+            <div class="study-card" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="study-card-head" style="margin-bottom:2px;">
+                <h3 class="study-card-title">快捷启动 &amp; 联动</h3>
+                <span id="study-pymupdf-pill" class="study-pill">PDF 引擎</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <button class="study-btn primary" onclick="jumpToNextStudyTask()">开始今日刷题</button>
+                <button class="study-btn" onclick="switchStudySub('bank')">浏览书籍题单</button>
+                <button class="study-btn" onclick="switchStudySub('templates')">模板盲写训练</button>
+                <button class="study-btn" onclick="switchStudySub('mock')">开启限时模拟</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <button class="study-btn sm" onclick="switchTab('english')">联动 English 词库</button>
+                <button class="study-btn sm" onclick="switchTab('knowledge')">打开知识库错题本</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="study-dash-main">
+            <div class="study-card" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="study-card-head" style="margin-bottom:0;">
+                <h3 class="study-card-title">今日任务清单（按艾宾浩斯轻柔排期）</h3>
+                <select id="study-plan-book" class="study-select" style="max-width:220px;" onchange="saveStudyPlan()"></select>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:#D97706;margin-bottom:6px;">1. 错题回炉队列（温故知新）</div>
+                <div id="study-q-review" style="display:flex;flex-direction:column;gap:5px;"></div>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:var(--blue);margin-bottom:6px;">2. 当前书籍新题推进</div>
+                <div id="study-q-new" style="display:flex;flex-direction:column;gap:5px;"></div>
+              </div>
+              <div>
+                <div style="font-size:11.5px;font-weight:700;color:var(--purple);margin-bottom:6px;">3. 408 选择题快刷</div>
+                <div id="study-q-choice" style="display:flex;flex-direction:column;gap:5px;"></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="study-card">
+                <div class="study-card-head">
+                  <h3 class="study-card-title">近 90 天刷题热力图</h3>
+                  <span class="study-muted">悬停查看每日明细</span>
+                </div>
+                <div id="study-heatmap" class="study-heatmap"></div>
+              </div>
+
+              <div class="study-card">
+                <div class="study-card-head">
+                  <h3 class="study-card-title">薄弱章节诊断</h3>
+                  <span class="study-muted">点击直达章节题单</span>
+                </div>
+                <div id="study-weak-chapters" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 子视图 2：书籍题单 -->
+      <div id="study-pane-bank" class="study-subview hidden">
+        <div class="study-bank-wrap">
+          <aside class="study-bank-side">
+            <div style="padding:10px 12px;border-bottom:1px solid var(--border-line);display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <strong style="font-size:12.5px;">书籍书架</strong>
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button id="study-trash-btn" type="button" class="study-btn sm" onclick="openStudyTrashModal()" title="查看已删除书籍并随时恢复">回收站<span id="study-trash-badge" class="hidden" style="margin-left:3px;padding:0 5px;border-radius:999px;background:rgba(239,68,68,0.14);color:var(--red);font-size:10px;font-weight:700;">0</span></button>
+                <button type="button" class="study-btn sm primary" onclick="openStudyImportModal()">+ 导入</button>
+              </div>
+            </div>
+            <div id="study-books-list" style="padding:10px;display:flex;flex-direction:column;gap:7px;max-height:46%;overflow-y:auto;border-bottom:1px solid var(--border-line);"></div>
+            <div style="padding:8px 12px 4px;font-size:11px;font-weight:700;color:var(--text-muted);">章节目录</div>
+            <div id="study-chapters-list" style="flex:1;overflow-y:auto;padding:4px 8px 10px;display:flex;flex-direction:column;gap:3px;"></div>
+          </aside>
+
+          <section class="study-bank-main">
+            <div style="padding:10px 14px;background:var(--bg-panel);border-bottom:1px solid var(--border-line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <input id="study-filter-q" class="study-input" style="flex:1;min-width:160px;" placeholder="搜索题号、标题、标签或题干..." oninput="renderStudyBankProblems()" />
+              <select id="study-filter-kind" class="study-select" onchange="renderStudyBankProblems()">
+                <option value="all">全部题型</option>
+                <option value="coding">编程题</option>
+                <option value="choice">选择题</option>
+                <option value="short_answer">简答大题</option>
+              </select>
+              <select id="study-filter-status" class="study-select" onchange="renderStudyBankProblems()">
+                <option value="">全部状态</option>
+                <option value="todo">未做</option>
+                <option value="review">待巩固</option>
+                <option value="done">已通过</option>
+                <option value="fav">已收藏</option>
+                <option value="template">模板题</option>
+              </select>
+              <select id="study-filter-diff" class="study-select" onchange="renderStudyBankProblems()">
+                <option value="0">全部难度</option>
+                <option value="1">L1 基础</option>
+                <option value="2">L2 常规</option>
+                <option value="3">L3 进阶</option>
+                <option value="4">L4 强化</option>
+                <option value="5">L5 拓展</option>
+              </select>
+              <button class="study-btn sm" onclick="openStudyNewProblem()">+ 新建题目</button>
+            </div>
+            <div style="flex:1;overflow:auto;display:flex;flex-direction:column;min-height:0;">
+              <div id="study-chapter-notes-card" class="study-notes-card hidden">
+                <div class="study-notes-head">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <span class="study-pill blue" style="font-size:10px;">章节精讲讲义</span>
+                    <strong id="study-notes-title" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">章节知识点</strong>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button class="study-btn sm" onclick="syncStudyChapterToVault()">📥 同步至知识库</button>
+                    <button class="study-btn sm" id="study-notes-toggle-btn" onclick="toggleStudyChapterNotes()">收起讲义</button>
+                  </div>
+                </div>
+                <div id="study-notes-body" class="study-notes-body study-stmt-box"></div>
+              </div>
+              <table class="study-table">
+                <thead>
+                  <tr>
+                    <th style="width:116px;">题号</th>
+                    <th>题目标题</th>
+                    <th style="width:168px;">章节</th>
+                    <th style="width:108px;">题型</th>
+                    <th style="width:62px;">难度</th>
+                    <th style="width:76px;">状态</th>
+                    <th style="width:76px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="study-bank-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 子视图 3：专注做题台 -->
+      <div id="study-pane-solver" class="study-subview hidden">
+        <div class="study-solver-head">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
+            <button class="study-btn sm" onclick="switchStudySub('bank')">← 题单</button>
+            <span id="study-sv-breadcrumb" class="study-muted" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未选择题目</span>
+            <span id="study-sv-badge" class="study-pill">--</span>
+            <span id="study-blind-badge" class="study-pill purple hidden">盲写模式</span>
+            <span id="study-mock-badge" class="study-pill warn hidden">模拟计时 --:--</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="study-pill mono" id="study-timer-display" title="静默专注计时">00:00</span>
+            <button class="study-btn sm" id="study-timer-btn" onclick="toggleStudyTimer()">⏸</button>
+            <button class="study-btn sm" id="study-fav-btn" onclick="toggleStudyFlag('favorite')">☆ 收藏</button>
+            <button class="study-btn sm" id="study-tpl-btn" onclick="toggleStudyFlag('saved_template')">设为模板</button>
+            <button class="study-btn sm" onclick="stepStudyProblem(-1)">上一题</button>
+            <button class="study-btn sm" onclick="stepStudyProblem(1)">下一题</button>
+          </div>
+        </div>
+
+        <div class="study-solver-body" id="study-solver-body">
+          <section class="study-solver-left" id="study-solver-left">
+            <div class="study-ltabs">
+              <button class="study-ltab active" id="study-ltab-desc" onclick="switchStudyLeftTab('desc')">题目描述</button>
+              <button class="study-ltab" id="study-ltab-hints" onclick="switchStudyLeftTab('hints')">渐进提示</button>
+              <button class="study-ltab" id="study-ltab-sol" onclick="switchStudyLeftTab('sol')">原书解析与代码</button>
+              <button class="study-ltab" id="study-ltab-subs" onclick="switchStudyLeftTab('subs')">提交记录</button>
+            </div>
+            <div id="study-left-content" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;"></div>
+          </section>
+
+          <div class="study-solver-splitter" id="study-solver-splitter" title="拖动调整左右宽度"></div>
+
+          <section class="study-solver-right">
+            <!-- 编程模式面板 -->
+            <div id="study-right-coding" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+              <div style="padding:6px 10px;background:var(--bg-panel);border-bottom:1px solid var(--border-line);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <select id="study-lang-select" class="study-select" style="padding:3px 7px;font-size:11px;">
+                    <option value="cpp17">C++17 (g++)</option>
+                    <option value="c11">C11 (gcc)</option>
+                  </select>
+                  <button class="study-btn sm" id="study-wrap-btn" onclick="toggleStudyWrap()">换行: 开</button>
+                  <button class="study-btn sm" onclick="resetStudyCode()">重置代码</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="study-func-hint" class="study-pill blue hidden">核心函数自动挂载驱动</span>
+                  <span id="study-last-verdict" class="study-pill">待提交</span>
+                </div>
+              </div>
+              <div class="ds-ide-wrap" style="flex:1;min-height:180px;">
+                <div id="study-ide-gutter" class="ds-ide-gutter mono">1</div>
+                <div class="ds-ide-stage">
+                  <pre id="study-ide-hl" class="ds-ide-hl mono wrapped" aria-hidden="true"></pre>
+                  <textarea id="study-ide-editor" class="ds-ide-editor mono wrapped" spellcheck="false"
+                    oninput="onStudyEditorInput()" onscroll="syncStudyEditorScroll()" onkeydown="onStudyEditorKeydown(event)"></textarea>
+                </div>
+              </div>
+              <div style="padding:6px 10px;background:var(--bg-panel);border-top:1px solid var(--border-line);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button class="study-btn blue" onclick="submitStudyCoding(false)">▶ 运行样例</button>
+                  <button id="study-coding-judge-btn" class="study-btn emerald" onclick="submitStudyCoding(true)">✓ 提交评测</button>
+                  <span id="study-coding-self-wrap" class="hidden" style="display:inline-flex;align-items:center;gap:6px;">
+                    <button class="study-btn danger" onclick="submitStudyCodingSelf('review')">未掌握，明天再看</button>
+                    <button class="study-btn emerald" onclick="submitStudyCodingSelf('ok')">已掌握，推进复习</button>
+                  </span>
+                </div>
+                <input id="study-custom-stdin" class="study-input mono" style="width:210px;padding:4px 8px;font-size:11px;" placeholder="自定义 stdin..." />
+              </div>
+              <div id="study-matrix-wrap" class="study-matrix-wrap">
+                <div id="study-matrix-grid" class="study-matrix-grid">
+                  <span class="study-muted">提交评测后显示各测试点本地评测矩阵（AC / WA / TLE / CE / RE）。</span>
+                </div>
+                <div id="study-case-detail" class="mono selectable-text" style="font-size:11px;color:var(--text-secondary);"></div>
+              </div>
+            </div>
+
+            <!-- 选择题面板 -->
+            <div id="study-right-choice" class="hidden" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:12.5px;font-weight:700;">请选择唯一正确答案：</div>
+              <div id="study-choice-options" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="study-btn emerald" onclick="submitStudyChoice()">✓ 提交答案</button>
+                <span id="study-choice-feedback" class="study-muted"></span>
+              </div>
+              <div id="study-choice-analysis" class="study-card hidden" style="box-shadow:none;"></div>
+            </div>
+
+            <!-- 简答大题面板 -->
+            <div id="study-right-short" class="hidden" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:12.5px;font-weight:700;">书写你的算法思路、伪代码或复杂度分析：</div>
+              <textarea id="study-short-editor" class="study-textarea selectable-text" style="min-height:170px;resize:vertical;" placeholder="分步列出数据结构设计、核心流程与时间/空间复杂度..."></textarea>
+              <div class="study-card" style="box-shadow:none;padding:10px 12px;">
+                <div style="font-size:11.5px;font-weight:700;margin-bottom:6px;">采分点自查清单</div>
+                <div id="study-rubric-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="study-btn danger" onclick="submitStudyShort('review')">未掌握，明天再看</button>
+                <button class="study-btn emerald" onclick="submitStudyShort('ok')">已掌握，推进复习</button>
+                <span id="study-short-feedback" class="study-muted"></span>
+              </div>
+            </div>
+
+            <!-- 可折叠复盘笔记抽屉 -->
+            <div class="study-note-drawer">
+              <div class="study-note-toggle" onclick="toggleStudyNoteDrawer()">
+                <span>📝 结构化复盘笔记（错因标签 · 思路总结 · 易错点 · 一键归档知识库）</span>
+                <span id="study-note-arrow">▲ 展开</span>
+              </div>
+              <div id="study-note-body" class="study-note-body hidden">
+                <div style="display:flex;flex-wrap:wrap;gap:5px;" id="study-mistake-tags"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <textarea id="study-note-summary" class="study-textarea selectable-text" style="min-height:60px;" placeholder="思路总结（一句话抓住核心不变量）..."></textarea>
+                  <textarea id="study-note-pitfall" class="study-textarea selectable-text" style="min-height:60px;" placeholder="易错点 / 踩坑记录..."></textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:7px;">
+                  <button class="study-btn sm" onclick="saveStudyNote(false)">保存笔记</button>
+                  <button class="study-btn sm primary" onclick="saveStudyNote(true)">保存并同步至知识库</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 子视图 4：模板盲写 -->
+      <div id="study-pane-templates" class="study-subview hidden">
+        <div class="study-scroll">
+          <div class="study-card-head" style="margin-bottom:0;">
+            <div>
+              <h3 class="study-card-title" style="font-size:15px;">高频模板盲写训练室</h3>
+              <p class="section-sub">点击「开始盲写」将清空参考实现并隐藏提示，独立敲通后直接进入本地多测点校验。</p>
+            </div>
+            <button class="study-btn" onclick="loadStudyTemplates()">刷新模板</button>
+          </div>
+          <div id="study-templates-grid" class="study-tpl-grid"></div>
+        </div>
+      </div>
+
+      <!-- 子视图 5：限时模拟 -->
+      <div id="study-pane-mock" class="study-subview hidden">
+        <div class="study-scroll" id="study-mock-config">
+          <div class="study-card" style="max-width:680px;">
+            <h3 class="study-card-title" style="font-size:15px;margin-bottom:10px;">限时模拟组卷</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+              <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                抽题书籍
+                <select id="study-mock-book" class="study-select"></select>
+              </label>
+              <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                模拟时长（分钟）
+                <input id="study-mock-dur" class="study-input" type="number" min="5" max="180" value="45" />
+              </label>
+              <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                选择题数量
+                <input id="study-mock-cho" class="study-input" type="number" min="0" max="20" value="4" />
+              </label>
+              <label style="font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                编程 / 算法题数量
+                <input id="study-mock-cod" class="study-input" type="number" min="0" max="10" value="2" />
+              </label>
+            </div>
+            <button class="study-btn primary" onclick="startStudyMockExam()">立即生成试卷并开始计时</button>
+          </div>
+        </div>
+        <div class="study-scroll hidden" id="study-mock-active">
+          <div class="study-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <strong id="study-mock-title">全真限时模拟训练</strong>
+              <span id="study-mock-clock" class="study-pill warn mono">45:00</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="study-mock-pills"></div>
+            <button class="study-btn emerald" onclick="finishStudyMockExam()">交卷并生成报告</button>
+          </div>
+          <div id="study-mock-report" class="study-card hidden"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 导入书籍 / PDF 预览审核原生弹窗 -->
+    <dialog id="study-import-modal" class="study-native-dialog" closedby="any" aria-labelledby="study-import-title" style="width:min(880px,96vw);max-height:90vh;">
+      <div class="study-modal-head">
+        <h1 id="study-import-title" style="font-size:14.5px;margin:0;font-weight:700;">导入书籍 / 题库（PDF / JSON / Markdown）</h1>
+        <button type="button" class="study-btn sm" onclick="closeStudyImportModal()" aria-label="关闭">✕</button>
+      </div>
+      <div class="study-modal-body">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="study-imp-path" class="study-input" style="flex:1;min-width:220px;" autofocus placeholder="选择或输入本地 PDF / JSON / MD 文件绝对路径..." />
+          <button type="button" class="study-btn" onclick="pickStudyImportFile()">浏览文件</button>
+          <input id="study-imp-pstart" class="study-input mono" style="width:74px;" type="number" min="1" value="1" title="起始页" placeholder="起始页" />
+          <input id="study-imp-pend" class="study-input mono" style="width:74px;" type="number" min="0" value="0" title="结束页 (0=全书, 单次最多300页)" placeholder="0=全书" />
+          <button type="button" class="study-btn primary" onclick="previewStudyImport()">解析预览</button>
+        </div>
+        <label style="font-size:11.5px;display:flex;align-items:center;gap:6px;color:var(--text-secondary);">
+          <input id="study-imp-sync-vault" type="checkbox" checked /> 同时将提取的章节知识点讲义同步至本地「知识库」（`书籍讲义/`）
+        </label>
+        <div id="study-imp-status" class="study-muted">内置 PyMuPDF v2 智能提取：自动清页脚水印、同行拼合代码注释、还原 Markdown 表格、裁剪配图原图、识别选择题与编程题（单次最多 300 页，可选页码分批导入）。</div>
+        <div id="study-imp-preview" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+      <div class="study-modal-foot">
+        <button type="button" class="study-btn" onclick="closeStudyImportModal()">取消</button>
+        <button type="button" class="study-btn emerald" id="study-imp-confirm-btn" onclick="confirmStudyImport()" disabled>确认入库</button>
+      </div>
+    </dialog>
+
+    <!-- 导出错题手册原生弹窗 -->
+    <dialog id="study-export-modal" class="study-native-dialog" closedby="any" aria-labelledby="study-export-title" style="width:min(520px,95vw);">
+      <div class="study-modal-head">
+        <h1 id="study-export-title" style="font-size:14.5px;margin:0;font-weight:700;">导出错题与复盘手册</h1>
+        <button type="button" class="study-btn sm" onclick="closeStudyExportModal()" aria-label="关闭">✕</button>
+      </div>
+      <div class="study-modal-body">
+        <label style="font-size:12px;display:flex;flex-direction:column;gap:4px;">
+          书籍范围
+          <select id="study-exp-book" class="study-select" autofocus></select>
+        </label>
+        <label style="font-size:12px;display:flex;flex-direction:column;gap:4px;">
+          按错因标签筛选（留空则全部）
+          <input id="study-exp-tag" class="study-input" placeholder="例如：边界特判 / 指针断链" />
+        </label>
+        <label style="font-size:12px;display:flex;flex-direction:column;gap:4px;">
+          导出格式
+          <select id="study-exp-fmt" class="study-select">
+            <option value="md">Markdown (.md)</option>
+            <option value="docx">Word 文档 (.docx)</option>
+            <option value="pdf">A4 PDF (.pdf)</option>
+          </select>
+        </label>
+        <label style="font-size:12px;display:flex;align-items:center;gap:6px;">
+          <input id="study-exp-dialog" type="checkbox" /> 弹出另存为窗口选择路径（不勾选则存入知识库「考研错题本/」）
+        </label>
+        <div id="study-exp-result" class="study-muted"></div>
+      </div>
+      <div class="study-modal-foot">
+        <button type="button" class="study-btn" onclick="closeStudyExportModal()">关闭</button>
+        <button type="button" class="study-btn primary" onclick="runStudyExport()">立即导出</button>
+      </div>
+    </dialog>
+
+    <!-- 书籍回收站原生弹窗 -->
+    <dialog id="study-trash-dialog" class="study-native-dialog" closedby="any" aria-labelledby="study-trash-title">
+      <div class="study-modal-head">
+        <h1 id="study-trash-title" style="font-size:14px;margin:0;font-weight:700;">书籍回收站</h1>
+        <button type="button" class="study-btn sm" onclick="closeStudyTrashModal()" aria-label="关闭">✕</button>
+      </div>
+      <div class="study-modal-body">
+        <div class="study-muted" style="font-size:11.5px;">删除的自导入书籍会先安全保存在这里，所有章节、题目与做题/复盘进度均完整保留，可随时一键恢复。</div>
+        <div id="study-trash-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+      <div class="study-modal-foot" style="justify-content:space-between;">
+        <button id="study-trash-empty-btn" type="button" class="study-btn danger hidden" onclick="emptyStudyTrash()">清空回收站</button>
+        <button type="button" class="study-btn primary" autofocus onclick="closeStudyTrashModal()">关闭</button>
+      </div>
+    </dialog>
+
+    <!-- 题目原图放大查看原生弹窗 -->
+    <dialog id="study-img-zoom-dialog" class="study-native-dialog" closedby="any" aria-labelledby="study-img-zoom-title" style="width:min(980px,96vw);max-height:92vh;">
+      <div class="study-modal-head">
+        <h1 id="study-img-zoom-title" style="font-size:13.5px;margin:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">原图预览</h1>
+        <button type="button" class="study-btn sm" onclick="closeStudyImgZoom()" aria-label="关闭">✕</button>
+      </div>
+      <div class="study-modal-body" style="background:#ffffff;align-items:center;padding:12px;">
+        <img id="study-img-zoom-el" src="" alt="" style="max-width:100%;max-height:74vh;width:auto;height:auto;display:block;border-radius:4px;" />
+      </div>
+      <div class="study-modal-foot">
+        <button type="button" class="study-btn primary" autofocus onclick="closeStudyImgZoom()">关闭</button>
+      </div>
+    </dialog>
+

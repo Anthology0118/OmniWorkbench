@@ -1,0 +1,275 @@
+    <!-- ====================================================================
+         TAB 1：English 工作台
+         ==================================================================== -->
+    <main id="view-english" class="split-workspace">
+      <!-- 可拖拽贴靠左边分割线或右边边线的迷你生词挂件 -->
+      <div id="floating-marks-dock" class="hidden floating-marks-dock">
+        <div id="dock-drag-handle" class="dock-drag-handle mono" title="拖动可挂靠到左侧分割线或右侧边线">
+          <span>⠿ 标记 (<span id="dock-marks-count">0</span>)</span>
+          <button type="button" onclick="event.stopPropagation(); toggleDockEdge()" style="font-size:10px;color:var(--blue);font-weight:700;" title="一键切换挂靠左边线 / 右边线">⇄</button>
+        </div>
+        <div id="dock-marks-list" style="display:flex;flex-direction:column;gap:4px;overflow-y:auto;max-height:58vh;padding:1px;"></div>
+      </div>
+      <section class="left-pane">
+        <div class="pane-scroll" style="gap:10px;overflow:hidden;padding:12px 14px;">
+          <!-- 上部：自包含 3D 魔方视窗（无外部多余顶栏与底栏） -->
+          <div id="cube-stage" class="cube-viewport">
+            <div class="cube-shadow"></div>
+            <div id="cube-world" class="cube-world"></div>
+
+            <!-- 左上角：魔方状态徽标 -->
+            <div class="cube-overlay-ctl" style="top:10px;left:10px;">
+              <span id="cube-state-pill" class="tech-pill mono" style="background:var(--glass-bg);">3×3×3</span>
+            </div>
+
+            <!-- 右上角：缩放 + 圆形刷新/打乱箭头 -->
+            <div class="cube-overlay-ctl" style="top:10px;right:10px;">
+              <div class="zoom-pill" style="background:var(--glass-bg);" title="支持鼠标滚轮或点击缩放魔方">
+                <button type="button" onclick="zoomCube(-0.12)" class="zoom-btn" title="缩小">−</button>
+                <button type="button" id="cube-zoom-label" onclick="resetCubeZoom()" class="mono" style="font-size:10px;padding:0 4px;color:var(--text-secondary);" title="重置 100%">100%</button>
+                <button type="button" onclick="zoomCube(0.12)" class="zoom-btn" title="放大">+</button>
+              </div>
+              <button type="button" onclick="scrambleActiveCube()" class="cube-circle-btn" title="旋转/打乱魔方">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- 右下角：两个内嵌核心按钮（归位 + 返回三阶） -->
+            <div class="cube-overlay-ctl" style="bottom:10px;right:10px;">
+              <button type="button" onclick="resetActiveCube()" class="btn-primary" style="padding:4px 11px;font-size:11px;border-radius:999px;">归位</button>
+              <button id="btn-back-3d" type="button" onclick="restore3x3Cube()" class="btn-primary" style="background:#2563EB;color:#fff;padding:4px 11px;font-size:11px;border-radius:999px;">↩ 返回三阶</button>
+            </div>
+          </div>
+
+          <!-- 下部：单词核心卡片 (移至左侧，随时对照音标/词义/词形/搭配/同根词) -->
+          <div id="word-core-card-anchor" class="detail-floating-card" style="flex:1;min-height:0;overflow-y:auto;justify-content:flex-start;gap:0;padding:14px 16px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <h3 id="detail-word-title" class="selectable-text" style="margin:0;font-size:21px;font-weight:700;">insight</h3>
+                  <button type="button" id="detail-word-ipa" onclick="speakWord(currentWord, 'en-US')" class="mono ipa-pill" title="点击美式发音">/ˈɪnsaɪt/</button>
+                  <button type="button" id="detail-word-uk-ipa" onclick="speakWord(currentWord, 'en-GB')" class="hidden mono ipa-pill" title="点击英式发音"></button>
+                  <button type="button" onclick="speakWord(currentWord, 'en-US')" class="btn-subtle" style="border-radius:999px;padding:3px 7px;" title="朗读单词">🔊</button>
+                  <span id="detail-word-tags" class="tech-pill mono"></span>
+                </div>
+                <div id="detail-matched-from" class="hidden" style="margin-top:5px;font-size:11px;color:var(--emerald);font-weight:600;"></div>
+                <p id="detail-word-pos" class="selectable-text" style="margin:6px 0 0 0;font-size:12.5px;color:var(--text-primary);font-weight:500;line-height:1.55;"></p>
+              </div>
+
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;">
+                <button id="btn-cube-mark" onclick="toggleWordCubeMark()" class="btn-subtle" style="padding:4px 9px;border-radius:10px;gap:6px;font-weight:600;">
+                  <div class="mini-cube-icon">
+                    <span style="transform: translateZ(10px);"></span>
+                    <span style="transform: rotateY(90deg) translateZ(10px);"></span>
+                    <span style="transform: rotateX(90deg) translateZ(10px);"></span>
+                  </div>
+                  <span id="cube-mark-label">★ 已标记方块</span>
+                </button>
+                <button id="btn-favorite-word" onclick="toggleFavoriteWord()" class="btn-subtle" style="padding:3px 9px;font-size:11px;">☆ 收藏单词</button>
+              </div>
+            </div>
+
+            <!-- 词形变化胶囊条 (来自 ECDICT exchange) -->
+            <div id="detail-forms-wrap" class="hidden" style="margin-top:9px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
+              <span style="font-size:10.5px;color:var(--text-muted);font-weight:600;">词形变化:</span>
+              <div id="detail-word-forms" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-line);margin:9px 0;"></div>
+
+            <!-- 关键搭配、同根词与助记 -->
+            <div class="selectable-text" style="font-size:12px;line-height:1.58;display:flex;flex-direction:column;gap:8px;">
+              <div>
+                <span style="color:var(--text-muted);font-weight:600;font-size:10.5px;">核心搭配与短语</span>
+                <ul id="detail-word-usage" style="margin:4px 0 0 0;padding:0;list-style:none;"></ul>
+              </div>
+              <div id="detail-word-extra" class="hidden" style="background:var(--bg-subtle);padding:8px 11px;border-radius:10px;font-size:11.5px;display:flex;flex-direction:column;gap:3px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="right-pane english-right">
+        <div class="section-head">
+          <h2 class="section-title">单词搜索与笔记 <span class="brand-sub">/ Word Search &amp; Reading</span></h2>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="document.getElementById('reading-card-anchor').scrollIntoView({behavior:'smooth'})" class="btn-subtle" title="直接跳到长文真题区">📖 长文真题</button>
+            <span id="dict-total-badge" class="mono" style="font-size:10.5px;color:var(--text-muted);">SQLite3 词库 (20 词)</span>
+            <button onclick="openDictImportModal()" class="btn-secondary" title="支持 kajweb/dict, KyleBing, ECDICT">📥 导入词库</button>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <svg width="16" height="16" style="color:var(--text-muted);flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3" stroke-linecap="round"/>
+          </svg>
+          <input id="word-search-input" type="text" value="" oninput="handleWordSearch(this.value)" onkeydown="if(event.key==='Enter' && appState.words.length>0) selectWordChip(appState.words[0])" placeholder="输入字母实时拧动魔方 · 回车或点词条拼出全词..." class="search-input selectable-text" />
+          <button id="btn-similar-mode" type="button" onclick="toggleSimilarMode()" class="btn-subtle" title="优先筛选长相/拼写相近的形近词">≈ 形近词</button>
+          <button onclick="speakWord(currentWord)" class="btn-subtle">🔊 朗读</button>
+        </div>
+
+        <div id="book-filter-row" class="chips-row">
+          <button class="word-chip active" data-book="" onclick="setBookFilter('')">全部词书</button>
+          <button class="word-chip" data-book="CET4" onclick="setBookFilter('CET4')" title="大学英语四级">四级 CET4</button>
+          <button class="word-chip" data-book="CET6" onclick="setBookFilter('CET6')" title="大学英语六级">六级 CET6</button>
+          <button class="word-chip" data-book="考研" onclick="setBookFilter('考研')" title="研究生入学考试英语">考研</button>
+          <button class="word-chip" data-book="IELTS" onclick="setBookFilter('IELTS')" title="雅思考试">雅思</button>
+          <button class="word-chip" data-book="TOEFL" onclick="setBookFilter('TOEFL')" title="托福考试">托福</button>
+          <button class="word-chip" data-book="TEM4" onclick="setBookFilter('TEM4')" title="英语专业四级">专四</button>
+          <button class="word-chip" data-book="TEM8" onclick="setBookFilter('TEM8')" title="英语专业八级">专八</button>
+          <button class="word-chip" data-book="SAT" onclick="setBookFilter('SAT')" title="SAT：美国本科入学学术能力评估测试（美国高考）">SAT</button>
+          <button class="word-chip" data-book="GRE" onclick="setBookFilter('GRE')" title="GRE：美国研究生入学考试高阶词汇">GRE</button>
+          <button class="word-chip" data-book="__MARKED__" onclick="setBookFilter('__MARKED__')">★ 已标记</button>
+        </div>
+
+        <div id="word-chips-row" class="chips-row"></div>
+
+        <div class="pager-bar">
+          <span id="word-match-count" class="mono" style="color:var(--text-secondary);font-weight:600;">匹配结果：</span>
+          <span id="word-match-summary" style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:120px;color:var(--text-muted);"></span>
+          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+            <select id="word-page-size" onchange="changeWordPageSize(this.value)" class="mono" style="font-size:10.5px;border:1px solid var(--border-line);border-radius:6px;padding:2px 4px;background:var(--bg-card);color:var(--text-primary);">
+              <option value="30">30/页</option>
+              <option value="50" selected>50/页</option>
+              <option value="80">80/页</option>
+            </select>
+            <button id="btn-word-prev" type="button" onclick="turnWordPage(-1)" class="btn-subtle" style="padding:2px 8px;font-size:10.5px;">◀ 上一页</button>
+            <span id="word-page-info" class="mono" style="font-size:10.5px;color:var(--text-muted);">1 / 1 页</span>
+            <button id="btn-word-next" type="button" onclick="turnWordPage(1)" class="btn-subtle" style="padding:2px 8px;font-size:10.5px;">下一页 ▶</button>
+          </div>
+        </div>
+        <div id="phonetic-filter-banner" class="hidden match-strip" style="background:var(--blue-soft);border-color:var(--blue);">
+          <span id="phonetic-filter-label" style="font-weight:600;color:var(--blue);"></span>
+          <button onclick="clearPhoneticFilter()" class="mono" style="font-size:11px;color:var(--blue);font-weight:600;">✕ 恢复全部词条</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+
+          <!-- 右侧上部：双语例句与真题句卡片 -->
+          <div class="detail-floating-card" style="flex:none;padding:14px 18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-size:12.5px;font-weight:600;">💬 双语例句与真题句</span>
+              <span id="detail-sentences-count" class="mono" style="font-size:10.5px;color:var(--text-muted);">0 条</span>
+            </div>
+            <div id="detail-sentences-list" class="selectable-text" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <!-- 下部：当前单词挂件 + 长文应用与真题练习 + 个人笔记 -->
+          <div id="reading-card-anchor" class="detail-floating-card" style="flex:none;padding:14px 18px;gap:12px;">
+            <!-- 第七点：防遗忘当前单词挂件 -->
+            <div id="reading-pinned-word-card" class="pinned-word-banner">
+              <div style="min-width:0;flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="tech-pill mono" style="background:var(--blue);color:#fff;border-color:var(--blue);">📌 当前记忆词</span>
+                <strong id="pinned-word-title" class="selectable-text" style="font-size:15px;">insight</strong>
+                <button type="button" id="pinned-word-ipa" onclick="speakWord(currentWord, 'en-US')" class="mono ipa-pill" title="点击发音">/ˈɪnsaɪt/</button>
+                <span id="pinned-word-tags" class="tech-pill mono"></span>
+                <span id="pinned-word-pos" class="selectable-text" style="font-size:12px;color:var(--text-primary);font-weight:500;"></span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" onclick="speakWord(currentWord, 'en-US')" class="btn-subtle" style="padding:3px 8px;">🔊</button>
+                <button type="button" onclick="document.getElementById('word-core-card-anchor').scrollIntoView({behavior:'smooth'})" class="btn-subtle" style="padding:3px 8px;">↑ 主卡片</button>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:13px;font-weight:700;">📖 长文应用与真题练习</span>
+                <span id="reading-total-badge" class="tech-pill mono" style="font-size:10.5px;">载入中...</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button id="btn-rd-mode-word" type="button" onclick="setReadingMode('word')" class="word-chip active">🔗 关联当前词</button>
+                <button id="btn-rd-mode-browse" type="button" onclick="setReadingMode('browse')" class="word-chip">📚 自由泛读 / 刷题</button>
+                <input id="reading-keyword-input" type="text" oninput="handleReadingKeyword(this.value)" placeholder="搜长文标题/关键词..."
+                  class="note-area mono selectable-text" style="width:150px;padding:4px 8px;font-size:11px;border-radius:8px;" />
+              </div>
+            </div>
+
+            <div id="reading-source-row" class="chips-row">
+              <button class="word-chip active" data-source="" onclick="setReadingSource('')">全部</button>
+              <button class="word-chip" data-source="Kaoyan" onclick="setReadingSource('Kaoyan')">考研真题</button>
+              <button class="word-chip" data-source="CET6" onclick="setReadingSource('CET6')">六级 CET6</button>
+              <button class="word-chip" data-source="CET4" onclick="setReadingSource('CET4')">四级 CET4</button>
+              <button class="word-chip" data-source="LSAT" onclick="setReadingSource('LSAT')">LSAT 研考阅读</button>
+              <button class="word-chip" data-source="ReClor" onclick="setReadingSource('ReClor')">ReClor GMAT/LSAT</button>
+              <button class="word-chip" data-source="QuALITY" onclick="setReadingSource('QuALITY')">QuALITY 长难文</button>
+              <button class="word-chip" data-source="SAT" onclick="setReadingSource('SAT')">SAT 学术阅读</button>
+              <button class="word-chip" data-source="LogiQA" onclick="setReadingSource('LogiQA')">LogiQA 逻辑</button>
+              <button class="word-chip" data-source="RACE" onclick="setReadingSource('RACE')">RACE 真题</button>
+              <button class="word-chip" data-source="CLOTH" onclick="setReadingSource('CLOTH')">CLOTH 完形</button>
+              <button class="word-chip" data-source="Gaokao" onclick="setReadingSource('Gaokao')">高考英语</button>
+              <button class="word-chip" data-source="BBC" onclick="setReadingSource('BBC')">BBC 外刊</button>
+              <button class="word-chip" data-source="TED" onclick="setReadingSource('TED')">TED 中英双语</button>
+              <button class="word-chip" data-source="SimpleWiki" onclick="setReadingSource('SimpleWiki')">简明维基</button>
+              <button class="word-chip" data-source="Gutenberg" onclick="setReadingSource('Gutenberg')">名著原著</button>
+              <button class="word-chip" data-source="TinyStories" onclick="setReadingSource('TinyStories')">TinyStories</button>
+            </div>
+
+            <!-- 命中篇数、总题数与长文分页条 -->
+            <div class="pager-bar">
+              <span id="reading-match-stats" class="mono" style="color:var(--text-secondary);font-weight:600;">命中统计：加载中...</span>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                <button id="btn-rd-prev" type="button" onclick="turnReadingPage(-1)" class="btn-subtle" style="padding:2px 8px;font-size:10.5px;">◀ 上一页</button>
+                <span id="reading-page-info" class="mono" style="font-size:10.5px;color:var(--text-muted);">1 / 1 页</span>
+                <button id="btn-rd-next" type="button" onclick="turnReadingPage(1)" class="btn-subtle" style="padding:2px 8px;font-size:10.5px;">下一页 ▶</button>
+              </div>
+            </div>
+
+            <div id="reading-list-row" class="chips-row"></div>
+
+            <div id="reading-reader-box" style="position:relative;background:var(--bg-card);border:1.5px solid var(--border-line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+              <!-- 第五点：点击文章内任意单词弹出的原地小卡片，不跳转顶部 -->
+              <div id="rd-mini-popup" class="hidden rd-mini-popup"></div>
+
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span id="rd-source-pill" class="tech-pill mono">Kaoyan</span>
+                    <span id="rd-level-pill" class="mono" style="font-size:10.5px;color:var(--text-muted);"></span>
+                  </div>
+                  <h4 id="rd-title" class="selectable-text" style="margin:5px 0 0 0;font-size:14px;font-weight:700;line-height:1.45;">正在加载阅读语料...</h4>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <button id="btn-rd-toggle-zh" type="button" onclick="toggleReadingZh()" class="hidden btn-subtle" style="padding:3px 9px;">隐藏中文</button>
+                  <button type="button" onclick="speakFullReading()" class="btn-subtle" style="padding:3px 9px;">🔊 朗读全文</button>
+                  <button type="button" onclick="stopSpeech()" class="btn-subtle" style="padding:3px 8px;">⏹ 停止</button>
+                </div>
+              </div>
+
+              <div style="font-size:11px;color:var(--text-muted);">
+                提示：文中任意英文单词<strong>轻点即可原地弹出释义小卡片</strong>（不会跳回顶部）；当前词 <strong id="rd-target-word-label" class="mono"></strong> 已高亮标出。
+              </div>
+
+              <div id="rd-passage-container" class="selectable-text" style="font-size:13.5px;line-height:1.88;display:flex;flex-direction:column;gap:10px;"></div>
+
+              <div id="rd-questions-wrap" class="hidden" style="border-top:1px solid var(--border-line);padding-top:10px;display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <span id="rd-questions-title" style="font-size:12.5px;font-weight:700;">📝 在线真题作答</span>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span id="rd-score-badge" class="hidden tech-pill mono"></span>
+                    <button type="button" onclick="gradeCurrentReading()" class="btn-primary" style="padding:4px 12px;">✓ 提交批改</button>
+                    <button type="button" onclick="resetCurrentReadingAnswers()" class="btn-subtle" style="padding:4px 10px;">↺ 重做</button>
+                  </div>
+                </div>
+                <div id="rd-questions-container" style="display:flex;flex-direction:column;gap:10px;"></div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-line);padding-top:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                <label style="font-size:12px;font-weight:600;">✎ 个人学习笔记 (独立保存至 word_notes)</label>
+                <span class="mono" style="font-size:10px;color:var(--text-muted);">重导词库不丢失 · 同步 Vocabulary.md</span>
+              </div>
+              <textarea id="word-note-textarea" rows="2" class="note-area mono selectable-text"></textarea>
+              <div style="margin-top:8px;display:flex;justify-content:flex-end;gap:8px;">
+                <button onclick="saveCurrentWordNote()" class="btn-subtle">💾 保存笔记</button>
+                <button onclick="appendWordToVault()" class="btn-primary">✎ 添加至生词本</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+

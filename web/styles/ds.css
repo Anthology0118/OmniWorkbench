@@ -1,0 +1,234 @@
+    /* ======================================================================
+       TAB 4: C++ Data Structures & Algorithms Workspace (#view-ds)
+       ====================================================================== */
+    #view-ds .left-pane {
+      width: 38%; min-width: 330px; max-width: 470px; padding: 10px; gap: 8px; justify-content: flex-start;
+    }
+    #view-ds .right-pane {
+      width: 62%; min-width: 0; padding: 10px 12px; gap: 8px; overflow-y: auto; overflow-x: hidden; background: var(--bg-app);
+    }
+    .ds-card {
+      background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 13px; box-shadow: var(--card-shadow);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .ds-card-head {
+      padding: 7px 11px; border-bottom: 1px solid var(--border-line);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      background: var(--bg-panel); flex-shrink: 0;
+    }
+    .ds-pill {
+      font-size: 10px; padding: 2px 7px; border-radius: 999px; font-weight: 600; white-space: nowrap;
+    }
+    .ds-pill.blue { background: var(--blue-soft); color: var(--blue); }
+    .ds-pill.green { background: var(--emerald-soft); color: var(--emerald); }
+    .ds-pill.purple { background: var(--purple-soft); color: var(--purple); }
+    .ds-pill.amber { background: rgba(245, 158, 11, 0.14); color: #D97706; }
+
+    .ds-chapters-card { flex: 1 1 0; min-height: 220px; }
+    .ds-filter-bar {
+      padding: 7px 9px; border-bottom: 1px solid var(--border-line);
+      display: flex; flex-direction: column; gap: 5px; background: var(--bg-app); flex-shrink: 0;
+    }
+    .ds-search-inp {
+      width: 100%; background: var(--bg-panel); border: 1px solid var(--border-line);
+      border-radius: 8px; padding: 5px 9px; font-size: 11px; outline: none;
+    }
+    .ds-search-inp:focus { border-color: var(--blue); }
+    .ds-cat-row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .ds-cat-btn {
+      font-size: 10px; padding: 2px 7px; border-radius: 6px;
+      border: 1px solid var(--border-line); background: var(--bg-panel);
+      color: var(--text-secondary); font-weight: 500;
+    }
+    .ds-cat-btn.active { background: var(--bg-active); color: var(--text-active); border-color: var(--bg-active); }
+
+    .ds-chap-scroll { flex: 1; overflow-y: auto; padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; }
+    .ds-chap-box { border: 1px solid var(--border-line); border-radius: 10px; overflow: hidden; background: var(--bg-panel); flex-shrink: 0; }
+    .ds-chap-head {
+      width: 100%; padding: 6px 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 11.5px; font-weight: 700; background: var(--bg-subtle); text-align: left;
+    }
+    .ds-chap-box.open .ds-chap-head { background: var(--blue-soft); color: var(--blue); border-bottom: 1px solid var(--border-line); }
+    .ds-chap-box.has-active:not(.open) { border-color: rgba(37, 99, 235, 0.35); }
+    .ds-chap-box.has-active:not(.open) .ds-chap-head { color: var(--blue); }
+    .ds-les-list { padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+    .ds-les-btn {
+      width: 100%; padding: 5px 8px; border-radius: 7px; font-size: 11px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      color: var(--text-secondary); text-align: left;
+    }
+    .ds-les-btn:hover { background: var(--bg-subtle); }
+    .ds-les-btn.active {
+      background: var(--blue-soft); color: var(--blue); font-weight: 700;
+      border: 1px solid rgba(37, 99, 235, 0.28);
+    }
+
+    .ds-viz-card { flex: 0 0 auto; min-height: 0; }
+    .ds-viz-stage {
+      padding: 6px 10px 8px 10px; display: flex; flex-direction: column; gap: 6px;
+      background: var(--bg-app);
+    }
+    #ds-viz-svg {
+      width: 100%; height: clamp(102px, 16vh, 136px); display: block;
+    }
+    .ds-viz-ctl {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+      padding-top: 6px; border-top: 1px dashed var(--border-line); font-size: 10.5px; flex-shrink: 0;
+    }
+    #ds-viz-caption {
+      font-size: 10.5px; color: var(--text-secondary); flex: 1 1 160px;
+      line-height: 1.35; text-align: right; white-space: normal; word-break: break-word;
+    }
+
+    /* Right Top: Colorful Web Page Tutorial */
+    .ds-tutorial-card { flex: 1 1 44%; min-height: 235px; }
+    .ds-tutorial-card.ds-panel-expanded { flex: 1 1 100% !important; min-height: 460px !important; }
+    .ds-tutorial-card.ds-panel-hidden { display: none !important; }
+    .ds-tutorial-body {
+      flex: 1; display: grid; grid-template-columns: 1.04fr 0.96fr; gap: 10px;
+      padding: 9px 11px; min-height: 0; overflow: hidden;
+    }
+    .ds-tut-scroll { overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 7px; font-size: 11.8px; line-height: 1.58; }
+    .ds-tut-lead {
+      background: linear-gradient(135deg, var(--blue-soft), var(--purple-soft));
+      border-left: 3.5px solid var(--blue); border-radius: 0 9px 9px 0;
+      padding: 8px 10px; font-size: 11.8px; color: var(--text-primary);
+    }
+    .ds-tut-steps { display: flex; flex-direction: column; gap: 6px; }
+    .ds-step-card {
+      border-radius: 9px; padding: 7px 10px; border: 1px solid var(--border-line); background: var(--bg-subtle);
+    }
+    .ds-step-card.tone-blue   { border-left: 3.5px solid #2563EB; background: rgba(37, 99, 235, 0.05); }
+    .ds-step-card.tone-green  { border-left: 3.5px solid #059669; background: rgba(16, 185, 129, 0.06); }
+    .ds-step-card.tone-purple { border-left: 3.5px solid #7C3AED; background: rgba(124, 58, 237, 0.05); }
+    .ds-step-card.tone-amber  { border-left: 3.5px solid #D97706; background: rgba(245, 158, 11, 0.06); }
+    .ds-step-title { font-weight: 700; font-size: 11.5px; color: var(--text-primary); display: flex; align-items: center; gap: 5px; margin-bottom: 3px; }
+    .ds-step-num { font-size: 11.5px; color: var(--blue); }
+    .ds-step-desc { font-size: 11.5px; color: var(--text-secondary); }
+    .ds-step-desc code, .ds-tut-lead code, .ds-pitfall-box code {
+      font-family: Consolas, monospace; font-size: 10.8px;
+      background: rgba(148,163,184,0.16); padding: 0 4px; border-radius: 4px;
+    }
+    .ds-tut-table-wrap { overflow-x: auto; }
+    .ds-tut-table { width: 100%; border-collapse: collapse; font-size: 10.8px; }
+    .ds-tut-table th, .ds-tut-table td { border: 1px solid var(--border-line); padding: 4px 7px; text-align: left; }
+    .ds-tut-table th { background: var(--bg-subtle); font-weight: 700; }
+    .ds-tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+    .ds-tag.green { background: var(--emerald-soft); color: var(--emerald); }
+    .ds-tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .ds-tag.amber { background: rgba(245,158,11,0.15); color: #D97706; }
+    .ds-tag.red { background: rgba(220,38,38,0.12); color: #DC2626; }
+    .ds-tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .ds-pitfall-box {
+      background: rgba(245, 158, 11, 0.09); border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px; padding: 7px 10px; font-size: 11px; color: var(--text-secondary);
+    }
+
+    .ds-code-ref {
+      background: #14171C; color: #E5E7EB; border-radius: 10px; padding: 8px 10px;
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+      border: 1px solid #262B35;
+    }
+    .ds-code-ref-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px;
+      font-size: 10.5px; color: #9CA3AF; padding-bottom: 5px; border-bottom: 1px solid #262B35; margin-bottom: 5px;
+      flex-shrink: 0;
+    }
+    .ds-code-ref-pre {
+      margin: 0; flex: 1; overflow: auto; font-size: 11.2px; line-height: 1.54;
+      white-space: pre; color: #E5E7EB; scrollbar-color: #4B5563 #14171C; scrollbar-width: thin;
+    }
+    .ds-code-ref-pre::-webkit-scrollbar, .ds-ide-editor::-webkit-scrollbar { width: 7px; height: 7px; }
+    .ds-code-ref-pre::-webkit-scrollbar-track, .ds-ide-editor::-webkit-scrollbar-track { background: #14171C; }
+    .ds-code-ref-pre::-webkit-scrollbar-thumb, .ds-ide-editor::-webkit-scrollbar-thumb { background: #4B5563; border-radius: 4px; }
+    .ds-code-ref-pre::-webkit-scrollbar-thumb:hover, .ds-ide-editor::-webkit-scrollbar-thumb:hover { background: #64748B; }
+    .ds-code-line { display: flex; min-width: max-content; }
+    .ds-code-ln {
+      width: 28px; min-width: 28px; flex-shrink: 0; color: #5B6474; text-align: right;
+      padding-right: 8px; margin-right: 8px; border-right: 1px solid #232832; user-select: none;
+    }
+    .ds-code-src { flex: 1; white-space: pre; }
+    .ds-code-ref.wrapped .ds-code-line { min-width: 0; }
+    .ds-code-ref.wrapped .ds-code-src { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .tok-kw { color: #C084FC; font-weight: 600; }
+    .tok-ty { color: #60A5FA; }
+    .tok-fn { color: #34D399; }
+    .tok-cm { color: #6B7280; font-style: italic; }
+    .tok-st { color: #FBBF24; }
+    .tok-pp { color: #F472B6; }
+    .tok-nm { color: #FB923C; }
+
+    /* Right Splitter Handle */
+    .ds-right-resizer {
+      height: 6px; margin: -2px 0; cursor: row-resize; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ds-right-resizer::before {
+      content: ''; width: 48px; height: 3px; border-radius: 999px; background: var(--border-line);
+      transition: background 0.15s;
+    }
+    .ds-right-resizer:hover::before { background: var(--blue); }
+
+    /* Right Bottom: Dedicated C++ Practice Box (练习框) */
+    .ds-practice-card { flex: 1.25 1 56%; min-height: 290px; border: 1.5px solid rgba(37, 99, 235, 0.38); }
+    .ds-practice-card.ds-panel-expanded { flex: 1 1 100% !important; min-height: 480px !important; }
+    .ds-practice-card.ds-panel-hidden { display: none !important; }
+    .ds-ex-tabs {
+      padding: 6px 10px; border-bottom: 1px solid var(--border-line); background: var(--bg-subtle);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; flex-shrink: 0;
+    }
+    .ds-ex-tab-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .ds-ex-tab {
+      padding: 3px 9px; border-radius: 7px; font-size: 10.5px; font-weight: 600; color: var(--text-secondary);
+    }
+    .ds-ex-tab.active { background: var(--bg-card); color: var(--blue); border: 1px solid rgba(37,99,235,0.28); }
+    .ds-ex-prompt {
+      padding: 6px 12px; background: var(--bg-app); border-bottom: 1px solid var(--border-line);
+      font-size: 11.2px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; flex-shrink: 0;
+    }
+    .ds-ide-wrap {
+      flex: 1.35; display: flex; background: #14171C; color: #E5E7EB; min-height: 125px; overflow: hidden; position: relative;
+    }
+    .ds-ide-gutter {
+      padding: 8px 6px 18px 6px; background: #101216; color: #525B6B; text-align: right;
+      font-size: 12px; line-height: 1.55; width: 38px; min-width: 38px; flex-shrink: 0;
+      white-space: pre; border-right: 1px solid #262B35; user-select: none; overflow: hidden;
+    }
+    .ds-ide-stage {
+      position: relative; flex: 1; min-width: 0; overflow: hidden;
+    }
+    .ds-ide-hl, .ds-ide-editor {
+      position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: none;
+      padding: 8px 10px 18px 10px; font-size: 12px; line-height: 1.55;
+      tab-size: 4; white-space: pre; box-sizing: border-box;
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+    .ds-ide-hl {
+      z-index: 1; color: #E5E7EB; background: transparent; pointer-events: none; overflow: hidden;
+    }
+    .ds-ide-hl .tok-kw { font-weight: inherit; }
+    .ds-ide-editor {
+      z-index: 2; background: transparent; color: transparent; caret-color: #93C5FD;
+      outline: none; resize: none; overflow: auto;
+      scrollbar-color: #4B5563 #14171C; scrollbar-width: thin;
+    }
+    .ds-ide-editor::selection { background: rgba(59, 130, 246, 0.38); color: transparent; }
+    .ds-ide-hl.wrapped, .ds-ide-editor.wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ds-ex-actions {
+      padding: 6px 10px; background: var(--bg-panel);
+      border-top: 1px solid var(--border-line); border-bottom: 1px solid var(--border-line);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; flex-shrink: 0;
+    }
+    .ds-ex-console {
+      flex: 0.65; min-height: 64px; max-height: 145px; overflow-y: auto;
+      background: var(--bg-app); padding: 6px 10px; font-size: 11px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .ds-tc-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 3px 8px; border-radius: 6px; font-size: 10.5px;
+    }
+    .ds-tc-row.pass { background: var(--emerald-soft); color: var(--emerald); }
+    .ds-tc-row.fail { background: rgba(220,38,38,0.12); color: #DC2626; }
+

@@ -15,6 +15,7 @@ struct StudyBook {
     std::string description;
     std::string created_at;
     bool is_builtin = false;
+    std::string deleted_at;
 };
 
 struct StudyChapter {
@@ -154,7 +155,11 @@ public:
 
     // Books & Chapters
     JsonValue get_books() const;
+    JsonValue get_deleted_books() const;
     bool delete_book(const std::string& book_id, std::string* err = nullptr);
+    bool restore_book(const std::string& book_id, std::string* err = nullptr);
+    bool purge_book(const std::string& book_id, std::string* err = nullptr);
+    int empty_trash();
 
     // Import pipeline
     bool parse_book_file(const std::string& file_path,
@@ -220,9 +225,11 @@ public:
                                              std::string* out_chapter_title = nullptr) const;
 
     // Stats helpers
-    int total_problems() const { return static_cast<int>(problems_.size()); }
-    int total_books() const { return static_cast<int>(books_.size()); }
+    int total_problems() const;
+    int total_books() const;
+    int total_deleted_books() const;
     int today_completed_count(const std::string& today_override = "") const;
+    std::string assets_dir() const;
 
     static std::string find_cpp_compiler();
     static std::string find_c_compiler();
@@ -266,6 +273,7 @@ private:
     const StudyDailyLog* find_daily_log(const std::string& ymd) const;
     const StudyProblem* find_problem(const std::string& problem_id) const;
     const StudyBook* find_book(const std::string& book_id) const;
+    bool is_book_deleted(const std::string& book_id) const;
     const StudyChapter* find_chapter(const std::string& chapter_id) const;
 
     void apply_spaced_repetition(StudyNote& note, const std::string& status, bool used_hint, const std::string& today);

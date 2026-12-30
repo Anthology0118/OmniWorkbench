@@ -1071,7 +1071,45 @@ AppServer::HttpResponse AppServer::route_request(const HttpRequest& req) {
         JsonValue res = JsonValue::make_object();
         res["ok"] = true;
         res["books"] = study_.get_books();
+        res["deleted_count"] = study_.total_deleted_books();
         return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "GET" && req.path == "/api/study/asset") {
+        std::string asset_rel = get_query_param(req.query, "path");
+        if (asset_rel.empty()) return {400, "text/plain", "missing path"};
+        fs::path rel_p = utf8_to_path(asset_rel);
+        if (rel_p.is_absolute()) return {403, "text/plain", "forbidden"};
+        std::error_code ec;
+        fs::path root_p = fs::weakly_canonical(utf8_to_path(study_.assets_dir()), ec);
+        fs::path cand = fs::weakly_canonical(root_p / rel_p, ec);
+        std::string root_s = path_to_utf8(root_p);
+        std::string cand_s = path_to_utf8(cand);
+        if (!root_s.empty() && root_s.back() != '/' && root_s.back() != '\\') {
+            root_s.push_back('/');
+        }
+        std::string cand_norm = cand_s;
+        for (char& ch : cand_norm) if (ch == '\\') ch = '/';
+        for (char& ch : root_s) if (ch == '\\') ch = '/';
+        if (cand_norm.rfind(root_s, 0) != 0) {
+            return {403, "text/plain", "forbidden"};
+        }
+        if (!fs::exists(cand, ec) || !fs::is_regular_file(cand, ec)) {
+            return {404, "text/plain", "not found"};
+        }
+        std::ifstream ifs(cand, std::ios::binary);
+        std::ostringstream ss;
+        ss << ifs.rdbuf();
+        std::string ext = path_to_utf8(cand.extension());
+        for (char& ch : ext) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        std::string mime = "application/octet-stream";
+        if (ext == ".png") mime = "image/png";
+        else if (ext == ".jpg" || ext == ".jpeg") mime = "image/jpeg";
+        else if (ext == ".gif") mime = "image/gif";
+        else if (ext == ".svg") mime = "image/svg+xml";
+        else if (ext == ".webp") mime = "image/webp";
+        else if (ext == ".bmp") mime = "image/bmp";
+        return {200, mime, ss.str()};
     }
 
     if (req.method == "POST" && req.path == "/api/study/pick-file") {
@@ -1174,6 +1212,60 @@ AppServer::HttpResponse AppServer::route_request(const HttpRequest& req) {
         JsonValue res = JsonValue::make_object();
         res["ok"] = true;
         res["books"] = study_.get_books();
+        res["deleted_count"] = study_.total_deleted_books();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "GET" && req.path == "/api/study/trash") {
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["books"] = study_.get_deleted_books();
+        res["deleted_count"] = study_.total_deleted_books();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/book/restore") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string book_id = body.get("book_id").as_string();
+        std::string err;
+        if (!study_.restore_book(book_id, &err)) {
+            return {400, "application/json; charset=utf-8", make_error(err).dump()};
+        }
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["books"] = study_.get_books();
+        res["trash"] = study_.get_deleted_books();
+        res["deleted_count"] = study_.total_deleted_books();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/book/purge") {
+        JsonValue body;
+        if (!JsonValue::parse(req.body, body)) {
+            return {400, "application/json; charset=utf-8", make_error("Invalid JSON").dump()};
+        }
+        std::string book_id = body.get("book_id").as_string();
+        std::string err;
+        if (!study_.purge_book(book_id, &err)) {
+            return {400, "application/json; charset=utf-8", make_error(err).dump()};
+        }
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["trash"] = study_.get_deleted_books();
+        res["deleted_count"] = study_.total_deleted_books();
+        return {200, "application/json; charset=utf-8", res.dump()};
+    }
+
+    if (req.method == "POST" && req.path == "/api/study/trash/empty") {
+        int purged = study_.empty_trash();
+        JsonValue res = JsonValue::make_object();
+        res["ok"] = true;
+        res["purged"] = purged;
+        res["trash"] = JsonValue::make_array();
+        res["deleted_count"] = 0;
         return {200, "application/json; charset=utf-8", res.dump()};
     }
 

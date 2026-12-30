@@ -28,6 +28,9 @@ CORE_SRCS=(
   src/core/pdf_converter.cpp
   src/core/platform_utils.cpp
   src/core/study_manager.cpp
+  src/core/study_storage.cpp
+  src/core/study_judge.cpp
+  src/core/study_importer.cpp
   src/core/vault_manager.cpp
   src/core/xml_doc.cpp
   src/core/zip_archive.cpp

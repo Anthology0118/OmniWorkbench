@@ -1,0 +1,412 @@
+    /* ======================================================================
+       Knowledge Vault & Word/MD/LaTeX/PDF Editor Styles
+       ====================================================================== */
+    #view-knowledge .left-pane {
+      width: 29%; min-width: 285px; max-width: 390px;
+      padding: 10px; gap: 8px; justify-content: flex-start;
+    }
+    .vault-canvas-wrap {
+      flex: 1 1 56%; display: flex; flex-direction: column; min-height: 185px; margin-top: 0;
+      border: 1px solid var(--border-line); border-radius: 14px; background: var(--bg-app);
+      overflow: hidden; position: relative;
+    }
+    .vault-top-hud {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border-bottom: 1px solid var(--border-line);
+      background: var(--bg-panel); flex-shrink: 0; z-index: 15;
+    }
+    .vault-hud-path {
+      display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1;
+      font-size: 10px;
+    }
+    .vault-hud-path .vault-path-label {
+      max-width: 128px; font-size: 10px; font-weight: 600;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .vault-hud-btn {
+      padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+    }
+    .vault-svg-area { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 2px; position: relative; }
+
+    .md-cheat-card {
+      flex: 0 0 auto; max-height: 44%; overflow-y: auto;
+      background: var(--bg-card); border: 1px solid var(--border-line); border-radius: 12px;
+      padding: 9px 11px;
+    }
+    .md-cheat-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 7px; font-size: 11px; font-weight: 700; color: var(--text-primary);
+    }
+    .md-cheat-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px;
+    }
+    .md-tip-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 4px 7px; border-radius: 7px; border: 1px solid var(--border-line);
+      background: var(--bg-subtle); font-size: 10.5px; text-align: left;
+      transition: border-color 0.12s ease;
+    }
+    .md-tip-btn:hover { border-color: var(--blue); }
+    .md-tip-code {
+      font-family: Consolas, monospace; font-size: 10px; font-weight: 700;
+      color: var(--blue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .md-tip-desc { font-size: 10px; color: var(--text-muted); flex-shrink: 0; }
+
+    .editor-topbar {
+      background: var(--bg-panel); border-bottom: 1px solid var(--border-line);
+      padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 6px; flex-shrink: 0; z-index: 10;
+    }
+    .editor-content-wrap {
+      padding: 12px 14px; flex: 1; display: block;
+      min-height: 0; overflow: auto;
+    }
+    #view-knowledge .right-pane {
+      display: flex; flex-direction: row; overflow: hidden; min-width: 0;
+    }
+    .editor-side-dock {
+      width: 186px; flex-shrink: 0; height: 100%;
+      background: var(--bg-panel); border-right: 1px solid var(--border-line);
+      padding: 8px; display: flex; flex-direction: column; gap: 6px;
+      overflow-y: auto; overflow-x: hidden; z-index: 12;
+    }
+    .editor-side-dock.dock-collapsed {
+      display: none !important;
+    }
+    .stage-mini-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 4px 10px; background: var(--bg-panel); border-bottom: 1px solid var(--border-line);
+      flex-shrink: 0; font-size: 11px;
+    }
+    .editor-stage-col {
+      flex: 1; min-width: 0; height: 100%;
+      display: flex; flex-direction: column; overflow: hidden;
+      background: var(--bg-app);
+    }
+    .dock-card {
+      background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 10px; padding: 7px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .dock-card-title {
+      font-size: 10px; font-weight: 700; color: var(--text-muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .zoom-ctl-row {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .zoom-step-btn {
+      width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border-line);
+      background: var(--bg-subtle); color: var(--text-primary); font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .zoom-step-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .zoom-pct-badge {
+      flex: 1; text-align: center; font-size: 11px; font-weight: 700;
+      padding: 2px 4px; border-radius: 6px; background: var(--bg-subtle);
+      border: 1px solid var(--border-line); cursor: pointer;
+    }
+    .zoom-pct-badge:hover { border-color: var(--blue); color: var(--blue); }
+    .wps-group-label {
+      font-size: 9.5px; font-weight: 700; color: var(--text-muted); margin-top: 2px;
+    }
+    /* 标准 Microsoft Word 多页 A4 纸张舞台：210mm × 297mm (794px × 1123px)，四边 25.4mm 页边距 (96px) */
+    .word-pages-stage {
+      position: relative; width: 794px; flex-shrink: 0; margin: 0 auto;
+    }
+    .word-pages-backdrop {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    }
+    .word-page-card {
+      position: relative; width: 794px; height: 1123px;
+      background: var(--bg-card); border: 1px solid var(--border-line);
+      box-shadow: var(--card-shadow); border-radius: 4px;
+      box-sizing: border-box;
+    }
+    .word-page-card.active-page { border-color: rgba(37, 99, 235, 0.45); }
+    .word-page-corner {
+      position: absolute; width: 14px; height: 14px; pointer-events: none;
+      border-color: rgba(148, 163, 184, 0.45); border-style: solid; border-width: 0;
+    }
+    .word-page-corner.tl { top: 82px; left: 82px; border-right-width: 1px; border-bottom-width: 1px; }
+    .word-page-corner.tr { top: 82px; right: 82px; border-left-width: 1px; border-bottom-width: 1px; }
+    .word-page-corner.bl { bottom: 82px; left: 82px; border-right-width: 1px; border-top-width: 1px; }
+    .word-page-corner.br { bottom: 82px; right: 82px; border-left-width: 1px; border-top-width: 1px; }
+    .word-page-footer {
+      position: absolute; left: 96px; right: 96px; bottom: 34px;
+      text-align: center; font-size: 9pt; color: var(--text-muted);
+      font-family: "Times New Roman", "宋体", serif;
+    }
+    .a4-ruler {
+      position: absolute; top: 54px; left: 96px; right: 96px;
+      border-bottom: 1px solid var(--border-line); color: var(--text-muted);
+      padding-bottom: 4px; display: flex; justify-content: space-between; font-size: 9px;
+    }
+    .word-status-bar {
+      background: var(--bg-panel); border-top: 1px solid var(--border-line);
+      padding: 5px 12px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-shrink: 0; font-size: 11px; color: var(--text-secondary); z-index: 10;
+    }
+    .word-pager-group { display: flex; align-items: center; gap: 5px; }
+    .word-pager-btn {
+      padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border-line);
+      background: var(--bg-card); color: var(--text-primary); font-size: 10.5px; font-weight: 600;
+    }
+    .word-pager-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+    .word-pager-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .word-page-input {
+      width: 34px; text-align: center; padding: 1px 4px; border-radius: 5px;
+      border: 1px solid var(--border-line); background: var(--bg-subtle);
+      color: var(--text-primary); font-size: 10.5px; font-weight: 700; outline: none;
+    }
+    .md-editor-box {
+      width: 100%; min-height: 460px; flex: 1; max-width: 794px; margin: 0 auto;
+      background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 12px; padding: 18px 20px; font-size: 12.5px; line-height: 1.7;
+      outline: none; resize: vertical;
+    }
+
+    /* Rendered A4 Typography (WPS Academic Standard: 宋体/Times New Roman 正文 + 黑体标题 + 楷体引用) */
+    .a4-body {
+      position: relative; z-index: 1;
+      width: 794px; min-height: 1123px; padding: 96px 96px;
+      box-sizing: border-box;
+      font-family: "Times New Roman", "宋体", "SimSun", serif;
+      font-size: 10.5pt;
+      line-height: 1.5;
+      outline: none;
+    }
+    .a4-body h1.omni-h1, .a4-body h2.omni-h2, .a4-body h3.omni-h3,
+    .a4-body h4.omni-h4, .a4-body h5.omni-h5, .a4-body h6.omni-h6 {
+      font-family: "Times New Roman", "黑体", "SimHei", sans-serif;
+      font-weight: 700;
+    }
+    .a4-body h1.omni-h1 { font-size: 22pt; margin: 0 0 10pt 0; padding-bottom: 6pt; border-bottom: 1.5px solid var(--border-line); }
+    .a4-body h2.omni-h2 { font-size: 16pt; margin: 14pt 0 6pt 0; }
+    .a4-body h3.omni-h3 { font-size: 14pt; margin: 12pt 0 4pt 0; }
+    .a4-body h4.omni-h4 { font-size: 12pt; margin: 10pt 0 4pt 0; }
+    .a4-body h5.omni-h5 { font-size: 11pt; margin: 8pt 0 3pt 0; }
+    .a4-body h6.omni-h6 { font-size: 10.5pt; margin: 8pt 0 3pt 0; }
+    .a4-body p.omni-p { margin: 5pt 0; min-height: 1em; }
+    .a4-body blockquote.omni-quote {
+      font-family: "Times New Roman", "楷体", "KaiTi", serif;
+      margin: 8pt 0; padding: 7pt 12pt; border-left: 3px solid var(--blue);
+      background: var(--bg-subtle); color: var(--text-secondary); border-radius: 0 8px 8px 0;
+    }
+    .a4-body ul.omni-ul, .a4-body ol.omni-ol { margin: 5pt 0 8pt 20pt; padding: 0; }
+    .a4-body ul.omni-task-list { list-style: none; margin-left: 4pt; }
+    .a4-body li { margin: 2pt 0; }
+    .a4-body code.omni-inline-code {
+      background: var(--bg-subtle); padding: 1px 5px; border-radius: 4px;
+      font-family: Consolas, monospace; font-size: 9.5pt;
+    }
+    .a4-body .omni-code-box {
+      margin: 8pt 0; border: 1px solid var(--border-line); border-radius: 8px;
+      background: var(--bg-subtle); overflow: hidden;
+    }
+    .a4-body .omni-code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 10px; background: rgba(148,163,184,0.16);
+      border-bottom: 1px solid var(--border-line); font-size: 10.5px; font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .a4-body pre.omni-pre {
+      margin: 0; padding: 10px 12px; overflow-x: auto; font-family: Consolas, monospace;
+      font-size: 9.5pt; line-height: 1.45; white-space: pre-wrap;
+    }
+    .a4-body .omni-math-block {
+      margin: 10pt 0; padding: 10px 14px; background: var(--bg-subtle);
+      border: 1px solid var(--border-line); border-radius: 10px; text-align: center;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .a4-body .omni-math-block:hover { border-color: var(--blue); }
+    .a4-body .omni-math-rendered, .a4-body .omni-inline-math {
+      font-family: "Cambria Math", "Times New Roman", serif;
+    }
+    .a4-body .omni-math-rendered { font-size: 13pt; line-height: 1.6; }
+    .a4-body .omni-inline-math {
+      padding: 0 3px; border-radius: 4px; cursor: pointer;
+    }
+    .a4-body .omni-inline-math:hover { background: var(--blue-soft); }
+    .a4-body .omni-math-tag { font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: sans-serif; }
+    .omni-box-actions { display: inline-flex; gap: 5px; }
+    .omni-box-btn {
+      font-size: 10px; padding: 1px 6px; border-radius: 4px;
+      border: 1px solid var(--border-line); background: var(--bg-card); color: var(--text-secondary);
+    }
+    .omni-box-btn:hover { color: var(--blue); border-color: var(--blue); }
+    /* Offline TeX HTML Math Layout */
+    .omni-mfrac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 2px; font-size: 0.9em; line-height: 1.15; }
+    .omni-mnum { border-bottom: 1px solid currentColor; padding: 0 3px 1px 3px; }
+    .omni-mden { padding: 1px 3px 0 3px; }
+    .omni-msqrt { display: inline-flex; align-items: baseline; }
+    .omni-mrad-body { border-top: 1px solid currentColor; padding: 0 2px; }
+    .omni-mmatrix-wrap { display: inline-flex; align-items: center; vertical-align: middle; gap: 2px; margin: 0 2px; }
+    .omni-mdelim { font-size: 1.55em; font-weight: 300; line-height: 1; }
+    .omni-mmatrix { display: inline-table; border-collapse: collapse; }
+    .omni-mrow { display: table-row; }
+    .omni-mcell { display: table-cell; padding: 2px 6px; text-align: center; }
+    .omni-mnary { display: inline-flex; align-items: center; vertical-align: middle; gap: 2px; }
+    .omni-mnary-op { font-size: 1.3em; }
+    .omni-mnary-lims, .omni-msupsub { display: inline-flex; flex-direction: column; font-size: 0.72em; line-height: 1.05; vertical-align: middle; }
+    .omni-maccent { position: relative; display: inline-block; }
+    .omni-maccent-mk { position: absolute; top: -0.55em; left: 0; right: 0; text-align: center; font-size: 0.72em; }
+    .omni-mover { border-top: 1px solid currentColor; display: inline-block; line-height: 1.1; }
+    .omni-mvar { font-style: italic; }
+    .omni-mtext { font-style: normal; font-family: "Times New Roman", "宋体", serif; }
+    /* Figma Algorithm Visual Block */
+    .a4-body .omni-figma-block {
+      margin: 10pt 0; border: 1px solid var(--border-line); border-radius: 10px;
+      background: var(--bg-card); overflow: hidden; box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .a4-body .omni-figma-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 10px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-line);
+      font-size: 11px; font-weight: 600; color: var(--text-secondary); font-family: sans-serif;
+    }
+    .a4-body .omni-figma-canvas { padding: 8px; cursor: pointer; }
+    .a4-body .omni-img { max-width: 100%; height: auto; border-radius: 6px; }
+    .a4-body table.omni-table { width: 100%; border-collapse: collapse; margin: 10pt 0; font-size: 10pt; }
+    .a4-body table.omni-table th, .a4-body table.omni-table td { border: 1px solid var(--border-line); padding: 6px 9px; }
+    .a4-body table.omni-table th { background: var(--bg-subtle); font-weight: 600; }
+    .a4-body .omni-wikilink {
+      background: var(--blue-soft); color: var(--blue); padding: 1px 6px;
+      border-radius: 5px; font-weight: 600; font-size: 10pt;
+    }
+    .a4-body .omni-wikilink:hover { text-decoration: underline; }
+    .a4-body .omni-link { color: var(--blue); text-decoration: underline; }
+    .a4-body hr.omni-hr { border: none; border-top: 1px solid var(--border-line); margin: 12pt 0; }
+    .a4-body .omni-pagebreak {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin: 8pt 0; padding: 3px 10px; border-radius: 999px;
+      border: 1px dashed var(--blue); background: var(--blue-soft);
+      color: var(--blue); font-size: 10px; font-family: sans-serif; font-weight: 600;
+      user-select: none;
+    }
+
+    /* WPS-Style Compact Symbol Ribbon & Floating Selection Toolbar */
+    .wps-ribbon {
+      background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 10px; padding: 7px; display: flex; flex-direction: column; gap: 6px;
+      flex-shrink: 0; z-index: 9;
+    }
+    .wps-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+    .wps-select {
+      background: var(--bg-card); border: 1px solid var(--border-line); border-radius: 5px;
+      padding: 1px 4px; font-size: 11px; color: var(--text-primary); outline: none; cursor: pointer;
+      height: 22px;
+    }
+    .wps-btn {
+      height: 22px; min-width: 22px; padding: 0 4px; border-radius: 5px;
+      border: 1px solid transparent; background: transparent; color: var(--text-primary);
+      font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+      transition: all 0.12s;
+    }
+    .wps-btn:hover { background: var(--bg-subtle); border-color: var(--border-line); }
+    .wps-btn.active { background: var(--blue-soft); color: var(--blue); border-color: rgba(37,99,235,0.3); }
+    .wps-btn svg, .wps-btn-accent svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .wps-btn-accent {
+      background: var(--bg-subtle); border: 1px solid var(--border-line); padding: 0 6px;
+      font-size: 11px; font-weight: 600; border-radius: 5px; height: 22px;
+      display: inline-flex; align-items: center; gap: 3px;
+    }
+    .wps-btn-accent:hover { border-color: var(--blue); color: var(--blue); }
+    .wps-sep { width: 1px; height: 14px; background: var(--border-line); margin: 0 2px; }
+    .mode-switcher-mini {
+      background: var(--bg-subtle); border: 1px solid var(--border-line);
+      border-radius: 7px; padding: 1.5px; display: inline-flex; align-items: center; gap: 2px;
+    }
+    .mode-switcher-mini .theme-btn {
+      padding: 2px 7px; font-size: 10.5px; border-radius: 5px; line-height: 1.3;
+    }
+    .export-pop-menu {
+      position: absolute; top: 28px; right: 0; left: auto; z-index: 50; width: 148px;
+      background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 10px; box-shadow: 0 12px 28px rgba(15,23,42,0.16); padding: 4px;
+    }
+    .export-pop-item {
+      width: 100%; text-align: left; padding: 5px 8px; border-radius: 6px; font-size: 11px;
+      display: flex; align-items: center; gap: 6px; color: var(--text-primary);
+    }
+    .export-pop-item:hover { background: var(--bg-subtle); color: var(--blue); }
+    .wps-color-wrap { position: relative; display: inline-flex; align-items: center; }
+    .wps-color-pop {
+      position: absolute; top: 28px; left: -24px; z-index: 45; width: 114px;
+      background: var(--bg-card); border: 1px solid var(--border-line); border-radius: 10px;
+      box-shadow: 0 10px 26px rgba(15,23,42,0.16); padding: 7px; display: flex; flex-wrap: wrap; gap: 5px;
+    }
+    #wps-float-toolbar {
+      position: fixed; z-index: 75;
+      background: var(--bg-card); border: 1px solid var(--border-line); border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15,23,42,0.18); padding: 6px 8px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    /* Studio Modals (Formula & Figma Canvas) */
+    .studio-modal-card {
+      width: 900px; max-width: 96vw; max-height: 92vh; overflow: hidden;
+      background: var(--bg-card); border: 1px solid var(--border-line); border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(15,23,42,0.28); display: flex; flex-direction: column;
+    }
+    .figma-workspace {
+      display: grid; grid-template-columns: 160px 1fr 220px; min-height: 440px; flex: 1; overflow: hidden;
+    }
+    .figma-palette {
+      border-right: 1px solid var(--border-line); padding: 10px; background: var(--bg-panel);
+      display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+    }
+    .figma-canvas-host {
+      position: relative; overflow: auto; background: #F8FAFC;
+      display: flex; align-items: center; justify-content: center; padding: 12px;
+    }
+    .figma-inspector {
+      border-left: 1px solid var(--border-line); padding: 10px 12px; background: var(--bg-panel);
+      display: flex; flex-direction: column; gap: 8px; overflow-y: auto; font-size: 11.5px;
+    }
+    .formula-sym-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 5px;
+    }
+    .formula-sym-btn {
+      border: 1px solid var(--border-line); background: var(--bg-subtle); border-radius: 7px;
+      padding: 5px 4px; font-size: 11.5px; text-align: center; cursor: pointer;
+    }
+    .formula-sym-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--bg-card); }
+
+    /* Context Menu & Modals */
+    .context-menu {
+      position: fixed; z-index: 90; width: 256px;
+      max-height: calc(100vh - 20px); overflow-y: auto;
+      background: var(--glass-bg); border: 1px solid var(--border-line);
+      border-radius: 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.18);
+      padding: 6px; backdrop-filter: blur(10px); font-size: 12px;
+    }
+    .ctx-item {
+      width: 100%; text-align: left; padding: 8px 10px; border-radius: 9px;
+      display: flex; align-items: center; gap: 9px; font-weight: 500;
+    }
+    .ctx-item:hover { background: var(--bg-subtle); }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 70;
+      background: rgba(0,0,0,0.42); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card {
+      width: 100%; max-width: 440px; background: var(--bg-panel);
+      border: 1px solid var(--border-line); border-radius: 16px; padding: 20px;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.28);
+    }
+    .toast-box {
+      position: fixed; bottom: 16px; right: 16px; z-index: 80;
+      background: var(--bg-active); color: var(--text-active);
+      padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 500;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.2);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast-box.show { opacity: 1; }
+
+    /* Simple Module 3 Placeholder */
+    .simple-card {
+      background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 12px; padding: 12px 14px;
+    }
+

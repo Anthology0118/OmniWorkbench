@@ -336,6 +336,19 @@ static void test_http_server() {
     assert(ds_les.find("200 OK") != std::string::npos);
     assert(ds_les.find("reverseList") != std::string::npos);
 
+    // Study image asset endpoint + path-traversal guard
+    fs::path adir = srv.study_assets_dir();
+    std::error_code aec;
+    fs::create_directories(adir, aec);
+    fs::path smoke_png = adir / "smoke_test_asset.png";
+    assert(omni::write_file_utf8(smoke_png.string(), "\x89PNG\r\n\x1a\nSMOKE"));
+    std::string asset_ok = http_get(port, "/api/study/asset?path=smoke_test_asset.png");
+    assert(asset_ok.find("200 OK") != std::string::npos);
+    assert(asset_ok.find("image/png") != std::string::npos);
+    std::string asset_trav = http_get(port, "/api/study/asset?path=../secret.txt");
+    assert(asset_trav.find("403") != std::string::npos);
+    fs::remove(smoke_png, aec);
+
     srv.stop();
     std::cout << "[PASS] test_http_server\n";
 #endif
@@ -513,28 +526,96 @@ void test_study_manager(const fs::path& tmp_dir) {
     std::string new_book_id;
     assert(sm.import_book_confirm(draft, new_book_id, &imp_err));
     assert(!new_book_id.empty());
+    const int books_after_import = sm.total_books();
+    const int probs_after_import = sm.total_problems();
 
-    // Reload persistence check
+    // Soft-delete (Recycle Bin) & Restore & Purge verification
+    std::string del_err;
+    assert(!sm.delete_book("book_408_ds", &del_err)); // built-in cannot be deleted
+    assert(!sm.purge_book(new_book_id, &del_err));    // active book cannot be purged directly
+    assert(sm.delete_book(new_book_id, &del_err));    // moves to Recycle Bin
+    assert(sm.total_books() == books_after_import - 1);
+    assert(sm.total_problems() < probs_after_import);
+    assert(sm.total_deleted_books() == 1);
+    assert(sm.get_deleted_books().arr_val.size() == 1);
+    assert(sm.get_dashboard().get("deleted_books_count").as_int() == 1);
+
+    // Reload persistence check (trashed state persists across restart)
     {
         omni::StudyManager sm2(dbp.string());
         assert(sm2.init());
         auto d2 = sm2.get_problem_detail("p_408_101");
         assert(d2.get("note").get("favorite").as_bool(false) == true);
         assert(d2.get("note").get("summary_md").as_string() == "三指针原地翻转");
+        assert(sm2.total_books() == books_after_import - 1);
+        assert(sm2.total_deleted_books() == 1);
+        std::string rerr;
+        assert(sm2.restore_book(new_book_id, &rerr));
+        assert(sm2.total_deleted_books() == 0);
         assert(sm2.total_books() >= 7);
+        assert(sm2.total_books() == books_after_import);
+        assert(sm2.total_problems() == probs_after_import);
+        assert(sm2.delete_book(new_book_id, &rerr));
+        assert(sm2.purge_book(new_book_id, &rerr));
+        assert(sm2.total_deleted_books() == 0);
+        assert(sm2.total_books() == books_after_import - 1);
     }
 
-    // Optional PDF extraction smoke test if reference PDF exists on host
-    fs::path ref_pdf = "/mnt/c/Users/34970/Desktop/abc/cpp/算法集训参考大纲.pdf";
+    // Optional real 408 PDF v2 extraction smoke test if host paper exists
+    fs::path ref_408_pdf = "/mnt/c/Users/34970/Desktop/abc/408资料/408历年真题及解析/MIT重构版_2009-2026/papers/2026.pdf";
     std::error_code ec;
-    if (fs::exists(ref_pdf, ec)) {
+    if (fs::exists(ref_408_pdf, ec)) {
         omni::JsonValue pdf_draft;
         std::string perr;
-        if (sm.parse_book_file(ref_pdf.string(), 1, 3, pdf_draft, &perr)) {
-            assert(pdf_draft.get("ok").as_bool(false));
-            std::cout << "  [INFO] PDF preview parser=" << pdf_draft.get("parser").as_string()
-                      << " chapters=" << pdf_draft.get("chapters").arr_val.size() << "\n";
+        assert(sm.parse_book_file(ref_408_pdf.string(), 1, 12, pdf_draft, &perr));
+        assert(pdf_draft.get("ok").as_bool(false));
+        assert(pdf_draft.get("parser").as_string() == "pymupdf_v2");
+        auto st = pdf_draft.get("stats");
+        int choice_cnt = st.get("choice_count").as_int();
+        int coding_cnt = st.get("coding_count").as_int();
+        int fig_cnt = st.get("figure_count").as_int();
+        int code_blk_cnt = st.get("code_block_count").as_int();
+        std::cout << "  [INFO] PDF v2 2026.pdf: choices=" << choice_cnt
+                  << " coding=" << coding_cnt
+                  << " figures=" << fig_cnt
+                  << " code_blocks=" << code_blk_cnt
+                  << " tables=" << st.get("table_count").as_int() << "\n";
+        assert(choice_cnt >= 20);
+        assert(coding_cnt >= 1);
+        assert(fig_cnt >= 1);
+        assert(code_blk_cnt >= 1);
+    } else {
+        fs::path ref_pdf = "/mnt/c/Users/34970/Desktop/abc/cpp/算法集训参考大纲.pdf";
+        if (fs::exists(ref_pdf, ec)) {
+            omni::JsonValue pdf_draft;
+            std::string perr;
+            if (sm.parse_book_file(ref_pdf.string(), 1, 3, pdf_draft, &perr)) {
+                assert(pdf_draft.get("ok").as_bool(false));
+                std::cout << "  [INFO] PDF preview parser=" << pdf_draft.get("parser").as_string()
+                          << " chapters=" << pdf_draft.get("chapters").arr_val.size() << "\n";
+            }
         }
+    }
+
+    // Verify combined "coding" filter returns both coding_full and coding_func
+    {
+        auto coding_all = sm.get_problems("", "", "coding", "", 0, "");
+        bool saw_full = false, saw_func = false;
+        std::string sample_coding_id;
+        for (const auto& pr : coding_all.arr_val) {
+            std::string k = pr.get("kind").as_string();
+            assert(k == "coding_full" || k == "coding_func");
+            if (k == "coding_full") saw_full = true;
+            if (k == "coding_func") saw_func = true;
+            if (sample_coding_id.empty()) sample_coding_id = pr.get("id").as_string();
+        }
+        assert(saw_full && saw_func && !sample_coding_id.empty());
+
+        // Verify self-rating works on coding problems (for algorithm problems without auto-judge tests)
+        auto self_res = sm.submit_problem(sample_coding_id, "cpp17", "// draft", "", "ok", "", true, false, 30);
+        assert(self_res.ok && self_res.status == "SELF_OK" && self_res.all_passed);
+        auto detail_after = sm.get_problem_detail(sample_coding_id);
+        assert(detail_after.get("note").get("draft_code").as_string() == "// draft");
     }
 
     std::cout << "[PASS] test_study_manager\n";

@@ -18,7 +18,8 @@ inline void seed_408_cn(std::vector<StudyBook>& books,
         "",
         "严格对齐 408 大纲 6 大章节：体系结构、物理层定理、数据链路与滑动窗口、网络层 IP/CIDR/路由、传输层 TCP 拥塞控制与应用层协议。",
         "2026-12-28",
-        true
+        true,
+        ""
     });
 
     chapters.push_back({

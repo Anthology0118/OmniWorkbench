@@ -30,6 +30,7 @@ public:
 
     uint16_t port() const { return port_; }
     bool is_running() const { return running_.load(); }
+    std::string study_assets_dir() const { return study_.assets_dir(); }
 
     /**
      * If auto_exit_on_idle is true (desktop app mode), the server exits shortly
